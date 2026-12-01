@@ -5,9 +5,14 @@ import { route as homeRoute } from './pages/home';
 
 export type RouteId = 'home' | 'receive' | 'compose' | 'player' | 'broadcast';
 
+/** What the router hands a page: the shell's live region and in-app navigation. */
+export interface RouteContext {
+  readonly announce: (key: string, text: string) => void;
+  readonly navigate: (href: string) => void;
+}
 /** What a page module provides. `unmount` must stop microphone capture and playback [R30.7]. */
 export interface RouteModule {
-  mount(host: HTMLElement): void | Promise<void>;
+  mount(host: HTMLElement, context?: RouteContext): void | Promise<void>;
   unmount(): void;
 }
 

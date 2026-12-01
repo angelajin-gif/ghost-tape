@@ -50,6 +50,7 @@ inclusion: always
 │       ├── tokens.ts
 │       ├── copy.ts        # every user-visible string (drafts until final copy)
 │       ├── audioPort.ts   # the only way views reach audio: types plus DOM implementation
+│       ├── appPort.ts     # getAudioPort(): the one real AudioPort shared by pages (tests use FakeAudioPort)
 │       ├── carriers.ts    # Carrier profile table
 │       ├── fragment.ts    # tape link fragment
 │       ├── receiveUrl.ts  # receiveUrl(origin)

@@ -85,6 +85,7 @@ export function createShell(doc: Document, mountPoint: HTMLElement): Shell {
       if (options.moveFocus) heading.focus();
       return content;
     },
+    announce: (key, text) => announcer.announce(key, text),
     showError(retry: () => void): void {
       const message = el('p', 'gt-error');
       message.textContent = copy.nav.routeFailed;

@@ -1,0 +1,39 @@
+/* Home page: intro, Darkroom, demo card. Tokens only (R36.4). */
+.gt-home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  max-inline-size: calc(var(--sp-8) * 9);
+}
+.gt-home [hidden] {
+  display: none;
+}
+.gt-home p {
+  margin: 0;
+}
+.gt-home-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border: var(--hairline) solid var(--dr-mute);
+  border-radius: var(--sp-1);
+}
+.gt-home-card-title,
+.gt-home-panel-title {
+  margin: 0;
+}
+.gt-home-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.gt-home-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.gt-button:disabled {
+  color: var(--dr-mute);
+  cursor: default;
+}

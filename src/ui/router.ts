@@ -31,6 +31,8 @@ export interface RouterView {
   show(route: RouteDef, options: { readonly notFound: boolean; readonly moveFocus: boolean }): HTMLElement;
   /** An error state with a retry control and the navigation still visible [R30.6]. */
   showError(retry: () => void): void;
+  /** The shell's polite live region, passed on to pages. Optional so test views can omit it. */
+  announce?(key: string, text: string): void;
 }
 
 export interface Router {
@@ -79,7 +81,10 @@ export function createRouter(options: RouterOptions): Router {
       if (mine !== token) return;
       // Set before mount: a navigation during an async mount still unmounts this module.
       current = module;
-      await module.mount(host);
+      await module.mount(host, {
+        announce: view.announce ?? ((): void => undefined),
+        navigate: (href) => void navigate(href),
+      });
     } catch {
       if (mine === token) view.showError(retry);
     }

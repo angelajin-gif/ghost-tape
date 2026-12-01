@@ -146,13 +146,13 @@ The developer cut scope to fit the Dec 4, 5 pm ET deadline.
     - Done: jsdom flow tests pass (unit tests for the new pure logic only); headless check that the page mounts and the demo decodes; quick axe check of the page has no serious violations.
     - _Requirements: 4.1 to 4.11, 5.4, 7.1 to 7.10, 8.1 to 8.7, 9.1 to 9.10, 10.1 to 10.9, 11.1 to 11.8, 13.1 to 13.9, 14.1, 14.2, 14.4, 14.5, 32.4, 32.5, 32.8; Properties 10, 34_
 
-  - [-] 3.4 (Nov 26) Home page, demo loop, microphone permission flow
+  - [x] 3.4 (Nov 26) Home page, demo loop, microphone permission flow
     - `pages/home.ts`: Darkroom with Safelight on, empty tray and demo card within 1000 ms; demo control; pre-permission panel (no `getUserMedia` before confirm; dismiss returns and shows again next time); `ensureContext` and `listen` in the click handler; `fetchAsset(demoUrl)` and `play`; mic errors (denied with "Try again" that skips the panel, no microphone, insecure context, rate outside 16000 to 48000) all offering the file path; "Play it again" (no `reset()`), "Decode the demo file instead" (feeder at 1x, plays aloud, with Skip), "no signal heard" hint, call to action after `complete`, controls disabled while a run is active, no replay control after `complete`, demo file load or decode error.
     - jsdom tests with `FakeAudioPort` and feeds built in the test from `encodePayload` pushed through the real `createDecoder` (no channel simulator; deadline cut): constraints object has all three flags `false`, microphone tracks stopped within 1 s of completion or error, unmount stops capture and playback within 500 ms.
     - Done: the demo flows pass on a feed built in the test through the fake port; typecheck clean; headless check that the page mounts and the demo decodes; quick axe check of the page has no serious violations.
     - _Requirements: 1.1 to 1.11, 3.1 to 3.9, 30.7_
 
-  - [ ] 3.5 (Nov 26) Receive page: Listen, Upload, Start over
+  - [-] 3.5 (Nov 26) Receive page: Listen, Upload, Start over
     - `pages/receive.ts` (lazy chunk): exactly two options "Listen" and "Upload an audio file"; Listen follows 3.4's permission flow; Upload uses `decodeFile` (48000 Hz offline decode, mono mixing), the feeder at 1x with Skip, one `flush()`, "could not be read as audio" and "No ghost track found in that file" messages, "Start over" calling `reset()` once and clearing Paper, history and messages; one `pass-complete` indication per pass in a multi-pass file.
     - jsdom flow tests with feeds built in the test from `encodePayload` pushed through the real `createDecoder` (no channel simulator; deadline cut), including a file with three passes and a non-audio file.
     - Done: upload and listen flows pass with the fake port; messages come from `copy.ts` only; headless check that the page mounts and the demo decodes; quick axe check of the page has no serious violations.

@@ -1,0 +1,228 @@
+// Headless-browser smoke test of the real UI (not the old dev harness): headless Chrome driven
+// over the DevTools protocol, no test framework, no dependencies. It starts nothing but Chrome;
+// start the dev server yourself first:
+//
+//   npx vite --port 5199 --strictPort
+//   node scripts/ui-smoke.mjs [routePath] [--fast]
+//
+// Route `/` (home) runs three scenarios:
+//   A. mount: h1, nav, Darkroom, demo control present; no uncaught console errors
+//   B. file path: microphone denied, "Decode the demo file instead" develops the demo through
+//      the real decoder (once with Skip, once paced at 1x unless --fast), the letter text from
+//      copy.ts appears and the Fixing moment finishes
+//   C. listen path: getUserMedia is replaced by the served demo WAV (as scripts/browser-smoke.mjs
+//      does), the page plays and listens, and the Darkroom reaches `complete`
+// Other routes only get scenario A's generic checks (h1, nav, no console errors).
+//
+// Env: CHROME (browser binary), GT_URL (base URL, default http://localhost:5199), GT_CDP_PORT.
+// Exits 0 when every check passed, 1 otherwise, and prints one line per check.
+import { spawn } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const args = process.argv.slice(2);
+const fast = args.includes('--fast');
+const routePath = args.find((a) => a.startsWith('/')) ?? '/';
+const base = (process.env.GT_URL ?? 'http://localhost:5199').replace(/\/$/, '');
+const chrome = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const port = Number(process.env.GT_CDP_PORT ?? 9444);
+const demoWavPath = '/src/ui/assets/ghost-tape-demo.wav';
+const profile = mkdtempSync(join(tmpdir(), 'gt-ui-smoke-'));
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const results = [];
+const check = (name, ok, detail = '') => {
+  results.push({ name, ok });
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
+};
+
+const browser = spawn(
+  chrome,
+  ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--autoplay-policy=no-user-gesture-required', '--no-first-run', '--window-size=420,900', 'about:blank'],
+  { stdio: 'ignore' },
+);
+
+let socket;
+let nextId = 0;
+const waiting = new Map();
+let consoleErrors = [];
+
+const send = (method, params = {}) =>
+  new Promise((resolve) => {
+    const id = ++nextId;
+    waiting.set(id, resolve);
+    socket.send(JSON.stringify({ id, method, params }));
+  });
+
+const evaluate = async (expression) => {
+  const reply = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+  if (reply.result?.exceptionDetails) throw new Error(`page evaluation failed: ${reply.result.exceptionDetails.exception?.description ?? reply.result.exceptionDetails.text}`);
+  return reply.result?.result?.value;
+};
+
+async function waitFor(expression, timeoutMs, label) {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    if (await evaluate(`Boolean(${expression})`)) return true;
+    await sleep(100);
+  }
+  console.log(`      timed out waiting for ${label ?? expression}`);
+  return false;
+}
+
+/** Loads the route on a fresh page and exposes copy.ts (served by Vite) as window.__copy. */
+async function open(path, beforeLoad) {
+  consoleErrors = [];
+  await send('Page.navigate', { url: 'about:blank' });
+  await send('Page.navigate', { url: `${base}${path}` });
+  await waitFor(`document.readyState === 'complete' && document.querySelector('h1')`, 15000, 'page load');
+  await evaluate(`import('/src/ui/copy.ts').then((m) => { window.__copy = m; return true; })`);
+  if (beforeLoad) await evaluate(beforeLoad);
+}
+
+const buttonState = (label) =>
+  `(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent === ${label}); return b ? { hidden: b.hidden, disabled: b.disabled } : null; })()`;
+const clickButton = (label) =>
+  evaluate(`(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent === ${label}); b?.click(); return Boolean(b); })()`);
+const waitButtonEnabled = (label, ms) =>
+  waitFor(`(() => { const s = ${buttonState(label)}; return s && !s.hidden && !s.disabled; })()`, ms, `button ${label}`);
+
+const developed = `(() => {
+  const dr = document.querySelector('.gt-dr');
+  const paper = document.querySelector('.gt-dr-paper');
+  return Boolean(dr && paper && paper.dataset.revealed === 'true' && dr.textContent.includes(window.__copy.demoTape.letter) && dr.textContent.includes(window.__copy.darkroom.developed));
+})()`;
+
+function noConsoleErrors(name) {
+  const errors = consoleErrors.filter((e) => !/favicon/i.test(e));
+  check(name, errors.length === 0, errors.slice(0, 3).join(' | '));
+}
+
+async function scenarioMount(isHome) {
+  console.log(`-- mount ${routePath}`);
+  await open(routePath);
+  check('h1 present', await waitFor(`document.querySelectorAll('h1').length === 1`, 5000));
+  check('nav present', await evaluate(`Boolean(document.querySelector('nav a[href="/receive"]') && document.querySelector('nav a[href="/compose"]'))`));
+  if (isHome) {
+    check('Darkroom mounted', await waitFor(`document.querySelector('.gt-dr')`, 2000));
+    check('empty tray shown', await evaluate(`document.body.textContent.includes(window.__copy.darkroom.waiting)`));
+    check('demo card titled', await evaluate(`document.body.textContent.includes(window.__copy.demoTape.title)`));
+    check('demo control present', await evaluate(`[...document.querySelectorAll('button')].some((b) => b.textContent === window.__copy.home.demoPrompt && !b.hidden)`));
+  }
+  await sleep(500);
+  noConsoleErrors('no console errors on mount');
+}
+
+/** Microphone denied, so the file path is the way in. */
+const denyMic = `navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('denied by smoke test', 'NotAllowedError'))`;
+
+async function scenarioFile(mode) {
+  console.log(`-- file path (${mode})`);
+  await open('/', denyMic);
+  await clickButton('window.__copy.home.demoPrompt');
+  await clickButton('window.__copy.permission.confirm');
+  check('denied message shown', await waitFor(`document.body.textContent.includes(window.__copy.micErrors.denied)`, 5000));
+  check('file path offered', await waitButtonEnabled('window.__copy.actions.decodeDemoFile', 5000));
+  const started = Date.now();
+  await clickButton('window.__copy.actions.decodeDemoFile');
+  if (mode === 'skip') {
+    check('Skip offered', await waitButtonEnabledOrVisible('window.__copy.actions.skip', 5000));
+    await clickButton('window.__copy.actions.skip');
+  }
+  const done = await waitFor(developed, mode === 'skip' ? 30000 : 60000, 'developed letter');
+  check(`demo develops to the final state (${mode})`, done, `${((Date.now() - started) / 1000).toFixed(1)} s`);
+  check('Fixing moment finished', await evaluate(`document.querySelector('.gt-dr-paper').dataset.revealed === 'true' && document.querySelector('.gt-dr-status').textContent === window.__copy.darkroom.developed`));
+  check('call to action links to Compose', await evaluate(`(() => { const c = document.querySelector('.gt-home-cta'); return Boolean(c && !c.hidden && c.textContent.includes(window.__copy.home.callToAction) && c.querySelector('a').getAttribute('href') === '/compose'); })()`));
+  check('no replay control after complete', await evaluate(`[window.__copy.home.demoPrompt, window.__copy.actions.playAgain, window.__copy.actions.decodeDemoFile, window.__copy.actions.skip].every((l) => [...document.querySelectorAll('button')].filter((b) => b.textContent === l).every((b) => b.hidden))`));
+  noConsoleErrors(`no console errors (${mode})`);
+}
+
+const waitButtonEnabledOrVisible = (label, ms) =>
+  waitFor(`(() => { const s = ${buttonState(label)}; return s && !s.hidden; })()`, ms, `button ${label}`);
+
+async function scenarioListen() {
+  console.log('-- listen path (fake microphone)');
+  // The microphone becomes the demo WAV, looped with 1 s of silence, through Web Audio into a MediaStream.
+  const fakeMic = `(async () => {
+    const ctx = new AudioContext({ sampleRate: 48000 });
+    const data = await (await fetch(${JSON.stringify(demoWavPath)})).arrayBuffer();
+    const track = await ctx.decodeAudioData(data);
+    const looped = ctx.createBuffer(1, track.length + ctx.sampleRate, ctx.sampleRate);
+    looped.copyToChannel(track.getChannelData(0), 0);
+    window.__constraints = null;
+    navigator.mediaDevices.getUserMedia = async (constraints) => {
+      window.__constraints = constraints;
+      await ctx.resume();
+      const src = ctx.createBufferSource();
+      src.buffer = looped;
+      src.loop = true;
+      const out = ctx.createMediaStreamDestination();
+      src.connect(out);
+      src.start();
+      window.__fakeTracks = out.stream.getAudioTracks();
+      return out.stream;
+    };
+    return true;
+  })()`;
+  await open('/', fakeMic);
+  await clickButton('window.__copy.home.demoPrompt');
+  check('explanation shown before the microphone is asked', await evaluate(`document.body.textContent.includes(window.__copy.permission.explanation) && window.__constraints === null`));
+  await clickButton('window.__copy.permission.confirm');
+  const done = await waitFor(developed, 60000, 'developed letter from the microphone');
+  check('Listen path reaches complete', done);
+  const audio = await evaluate(`window.__constraints && window.__constraints.audio`);
+  check('microphone requested with processing off', Boolean(audio) && audio.echoCancellation === false && audio.noiseSuppression === false && audio.autoGainControl === false);
+  noConsoleErrors('no console errors (listen)');
+}
+
+try {
+  let target;
+  for (let i = 0; i < 50 && !target; i++) {
+    await sleep(200);
+    try {
+      const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+      target = list.find((t) => t.type === 'page');
+    } catch {
+      // Chrome is still starting
+    }
+  }
+  if (!target) throw new Error('Chrome did not start');
+  socket = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => ((socket.onopen = resolve), (socket.onerror = reject)));
+  socket.onmessage = (message) => {
+    const data = JSON.parse(message.data);
+    if (data.id && waiting.has(data.id)) {
+      waiting.get(data.id)(data);
+      waiting.delete(data.id);
+    } else if (data.method === 'Runtime.exceptionThrown') {
+      consoleErrors.push(`exception: ${data.params.exceptionDetails.exception?.description ?? data.params.exceptionDetails.text}`);
+    } else if (data.method === 'Runtime.consoleAPICalled' && data.params.type === 'error') {
+      consoleErrors.push(`console.error: ${data.params.args.map((a) => a.value ?? a.description ?? '').join(' ')}`);
+    } else if (data.method === 'Log.entryAdded' && data.params.entry.level === 'error') {
+      consoleErrors.push(`log: ${data.params.entry.text} ${data.params.entry.url ?? ''}`);
+    }
+  };
+  await send('Runtime.enable');
+  await send('Log.enable');
+  await send('Page.enable');
+
+  const isHome = routePath === '/';
+  await scenarioMount(isHome);
+  if (isHome) {
+    await scenarioFile('skip');
+    if (!fast) await scenarioFile('paced');
+    await scenarioListen();
+  }
+} catch (error) {
+  check('script ran to the end', false, error instanceof Error ? error.message : String(error));
+} finally {
+  socket?.close();
+  browser.kill();
+  await sleep(500);
+  rmSync(profile, { recursive: true, force: true });
+}
+
+const failed = results.filter((r) => !r.ok);
+console.log(`\n${results.length - failed.length} of ${results.length} checks passed`);
+process.exitCode = failed.length === 0 && results.length > 0 ? 0 : 1;
