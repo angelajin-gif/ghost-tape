@@ -112,6 +112,12 @@ export const HISTORY_DEPTH = 8;
 export const SAFELIGHT_FLICKER_MS = MOTION_MS['dur-flicker'];
 export const FIX_TOTAL_MS = MOTION_MS['dur-fix'];
 export const FAINT_GRACE_MS = 120;
+/** Longest wait before queued decoder batches are applied when no animation frame comes (a hidden tab). */
+export const FRAME_FALLBACK_MS = 250;
+/** Glyph blur is drawn in this many steps so sprites can be cached (design "Rendering"). */
+export const GLYPH_BLUR_LEVELS = 6;
+/** Glyph opacity is drawn in this many steps so a cell is redrawn only when a step changes. */
+export const GLYPH_OPACITY_LEVELS = 16;
 export const SHEET_CELL_MIN_PX = 8;
 /** A cell is 0.6 em wide and 0.96 em high; this is height over width (design "Sheet geometry"). */
 export const SHEET_CELL_ASPECT = 1.6;

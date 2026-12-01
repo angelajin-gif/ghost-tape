@@ -82,6 +82,11 @@ export const darkroom = {
   previousPass: 'Previous pass',
   developing: 'Developing',
   developed: 'Developed',
+  /** Visible Safelight state labels (R32.8). */
+  safelightOn: 'Safelight on',
+  safelightFlickering: 'Safelight flickering',
+  safelightOff: 'Safelight off',
+  trayLabel: 'Developer tray',
 } as const;
 
 export const notices = {
@@ -229,6 +234,12 @@ export const a11y = {
   signalDetected: 'A sound was detected.',
   passComplete: (pass: number, percent: number): string => `Pass ${pass} finished. Clarity ${percent} percent.`,
   developed: 'The letter is developed.',
+  /** `header`: expected length in whole seconds (R32.4). */
+  headerExpected: (seconds: number): string => `A ghost track is arriving, about ${seconds} s long.`,
+  /** `complete` for a tape: the final text, from verified payload fields only (R32.4, R32.5). */
+  developedTape: (title: string, from: string, to: string, tracks: readonly string[] | string, letter: string): string =>
+    `Developed. ${title}. From ${from}. To ${to}. Tracks: ${Array.isArray(tracks) ? tracks.join(', ') : String(tracks)}. ${letter}`,
+  developedGhost: (message: string): string => `Developed. ${message}`,
   discarded: 'That pass was set aside.',
   broadcastStarted: 'Broadcast started.',
   broadcastStopped: 'Broadcast stopped.',

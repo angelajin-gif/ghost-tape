@@ -270,3 +270,8 @@ Feature: spec
 What I did: Asked Kiro to execute task 3.2 (src/ui/feeder.ts, tests/unit/ui/feeder.test.ts) under the Nov 26 scope cut (no property suite).
 What changed / what I learned: `createFeeder` takes a push/flush sink, an injectable clock, sleep and yield, and `onSkip` (the demo flow stops its PlayHandle there). Unit tests (9, real encodePayload + createDecoder, skip at several points and twice equals unpaced) pass; `npm run typecheck` clean; `vitest run tests/unit/ui tests/properties/ui` 20 files, 195 tests. Task not ticked.
 Screenshot: TODO
+### 2026-11-26 - ghost-tape-ui task 3.3: darkroom views, J-card develop mode, single-line paragraph
+Feature: spec, steering (copy scan, style scan)
+What I did: Asked Kiro to execute task 3.3 under the Nov 26 scope cut (no property suites, no channel simulator, `src/modem/` untouched).
+What changed / what I learned: Added glyphCanvas, darkroomView, controller (`mountDarkroom`), jcard/jcardView, darkroom.css; copy and tokens gained a few drafts and constants. "Save as image" renders only when `loadPrint` is passed, so it is absent until task 9.3 (deferred). The copy scan rejected multi-class `className` strings and the style scan rejects any `font-family`, so classes are added separately and CSS inherits the font. Tests: darkroomView (15, real encodePayload to createDecoder feeds, axe without color-contrast) and glyphCanvas (6) pass; `npm run typecheck` clean; `vitest run tests/unit/ui tests/properties/ui` 22 files, 216 tests. No headless browser check yet (task 3.4). Task not ticked.
+Screenshot: TODO

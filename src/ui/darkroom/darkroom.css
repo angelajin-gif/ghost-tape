@@ -1,0 +1,191 @@
+/* Darkroom view and the J-card in develop mode. Tokens only (R36.4). */
+.gt-dr [hidden] {
+  display: none;
+}
+
+.gt-dr {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  max-inline-size: calc(var(--sp-8) * 9);
+  color: var(--dr-ink);
+}
+
+.gt-dr-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-2) var(--sp-5);
+}
+
+.gt-dr-info p {
+  margin: 0;
+}
+
+.gt-dr-safelight {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--dr-safelight);
+}
+
+.gt-dr-lamp {
+  display: inline-block;
+  width: var(--sp-4);
+  height: var(--sp-4);
+  border-radius: 50%;
+  background: var(--dr-safelight);
+}
+
+.gt-dr-clarity-note,
+.gt-dr-countdown,
+.gt-dr-parts,
+.gt-dr-played,
+.gt-dr-status,
+.gt-dr-tray-empty {
+  color: var(--dr-mute);
+}
+
+.gt-dr-tray {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  background: var(--dr-ground);
+  border: var(--hairline) solid var(--dr-mute);
+  border-radius: var(--sp-1);
+}
+
+.gt-dr-tray p {
+  margin: 0;
+}
+
+/* The Paper: warm light, then the text layer, then the Glyph layer on top. */
+.gt-dr-paper {
+  position: relative;
+  inline-size: 100%;
+  background: var(--dr-paper);
+  color: var(--dr-ink);
+  overflow: hidden;
+}
+
+.gt-dr-paper[data-revealed='true'] {
+  background: var(--dr-warm);
+  color: var(--dr-ground);
+}
+
+.gt-dr-paper-enter {
+  animation: gt-dr-slide var(--dur-slide) both;
+}
+
+@keyframes gt-dr-slide {
+  from {
+    opacity: 0;
+    transform: translateY(var(--sp-5));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.gt-dr-warm {
+  position: absolute;
+  inset: 0;
+  background: var(--dr-warm);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gt-dr-sheet {
+  position: relative;
+  display: block;
+}
+
+.gt-dr-glyphs {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  pointer-events: none;
+}
+
+.gt-dr-line {
+  margin: 0;
+  font-size: var(--fs-h3);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Developed text is in the DOM from `complete`, but visually hidden until the Fixing moment ends (R8.2).
+   The clip technique, not display: none, keeps it in the accessibility tree. */
+.gt-dr-paper[data-revealed='false'] .gt-dev {
+  position: absolute;
+  inline-size: var(--hairline);
+  block-size: var(--hairline);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.gt-dr-paper[data-revealed='true'] .gt-dev {
+  animation: gt-dr-reveal var(--dur-fade) both;
+}
+
+@keyframes gt-dr-reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.gt-dr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+
+.gt-dr-notice {
+  margin: 0;
+  color: var(--dr-warm);
+}
+
+.gt-dr .gt-button:disabled {
+  color: var(--dr-mute);
+  cursor: not-allowed;
+}
+
+/* J-card, develop mode. Slots take their minimum height from the layout and may grow. */
+.gt-jcard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  font-size: var(--fs-lead);
+}
+
+.gt-jcard-slot {
+  position: relative;
+}
+
+.gt-jcard p,
+.gt-jcard h2 {
+  margin: 0;
+}
+
+.gt-jcard-title {
+  font-size: var(--fs-h2);
+}
+
+.gt-jcard-label {
+  color: var(--dr-paper);
+}
+
+.gt-jcard-track .gt-jcard-value,
+.gt-jcard-letter {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
