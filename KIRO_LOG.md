@@ -285,3 +285,15 @@ Feature: spec, steering (copy scan)
 What I did: Asked Kiro to execute task 3.5 under the Nov 26 scope cut. Added pages/receive.ts and receive.css, ui/micMessages.ts (shared with home.ts), and an optional `onFlushed` on `AudioPort.openFeed` so "No ghost track found" waits until the flush events are shown (R12.7). Extended scripts/ui-smoke.mjs with `/receive`.
 What changed / what I learned: receive.test.ts (19, three-pass file from fixed pseudo-noise, axe) passes. Headless smoke with a real file via `DOM.setFileInputFiles`: `/receive` 16 of 16 (text file gives the unreadable message; demo WAV develops paced in 14.9 s and with Skip in 1.6 s; Start over empties the tray); `/` 26 of 26. A first smoke run failed "Start over" because the shell live region keeps the announced letter, so that check is scoped to the Darkroom. Copy scan needed `M4A` and the accept filter allowed. `npm test`: 52 files, 686 passed, 1 skipped. Task not ticked.
 Screenshot: TODO
+
+### 2026-11-26 - ghost-tape-ui R1.1/R1.5/R1.8 decision: "Decode the demo file instead" from first load
+Feature: spec
+What I did: Asked Kiro to show the file link from first load as a secondary link, promoted when the microphone is denied or unavailable.
+What changed / what I learned: pages/home.ts (hidden only when completed or the panel is open, disabled during a run, `gt-home-secondary` class only while the microphone is ok; unused `attempted` removed), home.css, home.test.ts (+2 tests, 23 pass), ui-smoke.mjs gained a direct-click scenario. `node scripts/ui-smoke.mjs /` against `vite --port 5199`: 34 of 34 (run before the `attempted` removal; not rerun after).
+Screenshot: TODO
+
+### 2026-11-26 - ghost-tape-ui task 5.1: conversion, validation, messages, broadcast suggestion
+Feature: spec, steering (copy scan)
+What I did: Asked Kiro to execute task 5.1 under the Nov 26 scope cut (plain unit tests, `src/modem/` untouched).
+What changed / what I learned: New src/ui/composer/ convert, draft, validate, messages, broadcastSuggest; copy.ts gained `compose.tracks` and `validation.thisField`. The size-cap message goes through `serializeWithinCap` and `messageForReason`, so no profile name is read by the UI. Table code points are numeric so the copy scan sees no literals. Tests: convert, validate, messages, broadcastSuggest (78 total) pass; `npm run typecheck` clean; `vitest run tests/unit/ui tests/properties/ui` 28 files, 336 tests. Task not ticked.
+Screenshot: TODO

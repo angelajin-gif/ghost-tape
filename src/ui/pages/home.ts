@@ -52,7 +52,6 @@ export function createHomePage(deps: HomeDeps): RouteModule {
       let micState: MicState = 'ok';
       let message = '';
       let completed = false;
-      let attempted = false; // some run has started since the last Start over
       let hasEnded = false; // a microphone run finished playing without `complete`
       let signalSeen = false;
       let noSignalHint = false;
@@ -132,7 +131,9 @@ export function createHomePage(deps: HomeDeps): RouteModule {
         // No replay control of any kind once the letter is developed [R1.11].
         demoBtn.hidden = completed || panelOpen || micState !== 'ok' || micRunKept;
         playAgainBtn.hidden = completed || panelOpen || !micRunKept;
-        fileBtn.hidden = completed || panelOpen || !(micState !== 'ok' || attempted);
+        // Offered from first load as a secondary link; promoted when the microphone is out [R1.1, R1.5, R1.8].
+        fileBtn.hidden = completed || panelOpen;
+        fileBtn.classList.toggle('gt-home-secondary', micState === 'ok');
         tryAgainBtn.hidden = completed || panelOpen || micState !== 'denied';
         skipBtn.hidden = completed || feeder === undefined || feeder.finished;
         cta.hidden = !completed;
@@ -225,7 +226,6 @@ export function createHomePage(deps: HomeDeps): RouteModule {
       const startListen = async (): Promise<void> => {
         const mine = ++epoch;
         busy = true;
-        attempted = true;
         message = '';
         noSignalHint = false;
         hasEnded = false;
@@ -289,7 +289,6 @@ export function createHomePage(deps: HomeDeps): RouteModule {
       const startFile = async (): Promise<void> => {
         const mine = ++epoch;
         busy = true;
-        attempted = true;
         message = '';
         noSignalHint = false;
         render();
@@ -391,7 +390,6 @@ export function createHomePage(deps: HomeDeps): RouteModule {
             cancelRun();
             completed = false;
             hasEnded = false;
-            attempted = false;
             signalSeen = false;
             noSignalHint = false;
             message = '';

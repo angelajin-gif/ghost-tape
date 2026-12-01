@@ -91,14 +91,14 @@ Requirements not named in the brief's cut order (accessibility, privacy, perform
 
 #### Acceptance Criteria
 
-1. WHEN the home route opens, THE UI SHALL show, within 1000 ms of the route becoming visible, the Darkroom with the Safelight on, an empty developer tray and a demo tape card titled "A tape from the other side".
+1. WHEN the home route opens, THE UI SHALL show, within 1000 ms of the route becoming visible, the Darkroom with the Safelight on, an empty developer tray and a demo tape card titled "A tape from the other side", and SHALL show "Decode the demo file instead" as a secondary link under the demo control from first load.
 2. WHEN the visitor taps the demo control, THE UI SHALL request microphone access (Requirement 3), then play the demo Ghost track through the speaker while the Decoder listens to the microphone of the same device.
 3. WHILE the demo Ghost track is playing and listening, THE Darkroom SHALL follow Decoder events as defined in Requirements 4 to 11.
 4. WHEN a `complete` event arrives for the demo tape, THE UI SHALL show the call to action "Now send a tape to someone." linking to the Composer route.
-5. WHEN the demo Ghost track has finished playing and no `complete` event has arrived, THE UI SHALL offer "Play it again" and "Decode the demo file instead", and SHALL keep the Paper and Decoder state so that the next pass combines with the earlier one.
+5. WHEN the demo Ghost track has finished playing and no `complete` event has arrived, THE UI SHALL offer "Play it again" and keep "Decode the demo file instead" available, and SHALL keep the Paper and Decoder state so that the next pass combines with the earlier one.
 6. WHEN the visitor chooses "Play it again", THE UI SHALL play the demo Ghost track once more into the same Decoder without calling `reset()`.
 7. WHEN the visitor chooses "Decode the demo file instead", THE UI SHALL decode the bundled demo audio file through the same paced file-decoding path as Requirement 12 (including its "Skip" control), and SHALL play the file aloud through the speaker while it decodes, so that the Darkroom develops the demo through real Decoder events.
-8. IF microphone access is denied or unavailable, THEN THE UI SHALL show "Decode the demo file instead" as the primary action in place of the demo control, and SHALL keep the Darkroom, Safelight and demo tape card visible.
+8. IF microphone access is denied or unavailable, THEN THE UI SHALL promote the "Decode the demo file instead" link from secondary to the primary action in place of the demo control, and SHALL keep the Darkroom, Safelight and demo tape card visible.
 9. IF the bundled demo audio file cannot be loaded or decoded, THEN THE UI SHALL show an error message stating that the demo file could not be read, SHALL keep the Paper and Decoder state unchanged, and SHALL leave the other available demo action enabled.
 10. WHILE the demo Ghost track is playing or being decoded from file, THE UI SHALL disable the demo control, "Play it again" and "Decode the demo file instead", so that only one demo run feeds the Decoder at a time.
 11. THE UI SHALL contain no "replay the ghost track" control on any Darkroom state after `complete` (Requirement 14.5).

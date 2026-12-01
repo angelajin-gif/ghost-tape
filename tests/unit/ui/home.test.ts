@@ -166,6 +166,28 @@ describe('landing (R1.1, R1.8)', () => {
     expect(shown(copy.home.demoPrompt)).toBe(true);
     expect(port.listenCalls).toHaveLength(0);
   });
+
+  it('offers "Decode the demo file instead" from first load as a secondary link, and promotes it after a denial', async () => {
+    mount({ paceX: Infinity });
+    const file = (): HTMLButtonElement => buttonByLabel(copy.actions.decodeDemoFile)!;
+    expect(enabled(copy.actions.decodeDemoFile)).toBe(true);
+    expect(file().classList.contains('gt-home-secondary')).toBe(true);
+    click(copy.actions.decodeDemoFile); // no microphone request, no explanation panel
+    expect(port.listenCalls).toHaveLength(0);
+    expect(panel().hidden).toBe(true);
+    expect(file().disabled).toBe(true); // a run is active [R1.10]
+    await until(() => text().includes(copy.demoTape.letter));
+    expect(shown(copy.actions.decodeDemoFile)).toBe(false);
+  });
+
+  it('promotes the file link to the primary action when the microphone is denied', async () => {
+    port.listenOutcome = { ok: false, reason: 'denied' };
+    mount();
+    click(copy.home.demoPrompt);
+    click(copy.permission.confirm);
+    await until(() => text().includes(copy.micErrors.denied));
+    expect(buttonByLabel(copy.actions.decodeDemoFile)?.classList.contains('gt-home-secondary')).toBe(false);
+  });
 });
 
 describe('permission flow (R3.1 to R3.3)', () => {

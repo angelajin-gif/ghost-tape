@@ -33,6 +33,16 @@
   flex-wrap: wrap;
   gap: var(--sp-2);
 }
+/* Secondary link: its own line under the main control, no frame, underlined. */
+.gt-home-secondary {
+  order: 1;
+  flex-basis: 100%;
+  justify-content: flex-start;
+  padding: 0;
+  border-color: transparent;
+  color: var(--dr-mute);
+  text-decoration: underline;
+}
 .gt-button:disabled {
   color: var(--dr-mute);
   cursor: default;

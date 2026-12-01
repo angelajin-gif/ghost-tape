@@ -5,8 +5,10 @@
 //   npx vite --port 5199 --strictPort
 //   node scripts/ui-smoke.mjs [routePath] [--fast]
 //
-// Route `/` (home) runs three scenarios:
+// Route `/` (home) runs four scenarios:
 //   A. mount: h1, nav, Darkroom, demo control present; no uncaught console errors
+//   D. direct: "Decode the demo file instead" is offered on first load; one click (no microphone
+//      request, no explanation panel) develops the demo via Skip
 //   B. file path: microphone denied, "Decode the demo file instead" develops the demo through
 //      the real decoder (once with Skip, once paced at 1x unless --fast), the letter text from
 //      copy.ts appears and the Fixing moment finishes
@@ -112,6 +114,7 @@ async function scenarioMount(isHome) {
     check('empty tray shown', await evaluate(`document.body.textContent.includes(window.__copy.darkroom.waiting)`));
     check('demo card titled', await evaluate(`document.body.textContent.includes(window.__copy.demoTape.title)`));
     check('demo control present', await evaluate(`[...document.querySelectorAll('button')].some((b) => b.textContent === window.__copy.home.demoPrompt && !b.hidden)`));
+    check('file link present from first load', await evaluate(`[...document.querySelectorAll('button')].some((b) => b.textContent === window.__copy.actions.decodeDemoFile && !b.hidden)`));
   }
   await sleep(500);
   noConsoleErrors('no console errors on mount');
@@ -119,6 +122,22 @@ async function scenarioMount(isHome) {
 
 /** Microphone denied, so the file path is the way in. */
 const denyMic = `navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('denied by smoke test', 'NotAllowedError'))`;
+
+/** The secondary link works on first load: no microphone request, no explanation panel [R1.1, R1.5]. */
+async function scenarioDirect() {
+  console.log('-- direct click on the file link (first load)');
+  await open('/', `window.__gum = 0; const g = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); navigator.mediaDevices.getUserMedia = (c) => { window.__gum += 1; return g(c); }`);
+  check('file link offered on first load', await waitButtonEnabled('window.__copy.actions.decodeDemoFile', 5000));
+  check('file link is secondary', await evaluate(`[...document.querySelectorAll('button')].find((b) => b.textContent === window.__copy.actions.decodeDemoFile).classList.contains('gt-home-secondary')`));
+  const started = Date.now();
+  await clickButton('window.__copy.actions.decodeDemoFile');
+  check('Skip offered', await waitButtonEnabledOrVisible('window.__copy.actions.skip', 5000));
+  check('no explanation panel and no microphone request', await evaluate(`document.querySelector('.gt-home-panel').hidden && window.__gum === 0`));
+  await clickButton('window.__copy.actions.skip');
+  check('demo develops to the final state (direct)', await waitFor(developed, 30000, 'developed letter'), `${((Date.now() - started) / 1000).toFixed(1)} s`);
+  check('no replay control after complete (direct)', await evaluate(`[window.__copy.home.demoPrompt, window.__copy.actions.decodeDemoFile].every((l) => [...document.querySelectorAll('button')].filter((b) => b.textContent === l).every((b) => b.hidden))`));
+  noConsoleErrors('no console errors (direct)');
+}
 
 async function scenarioFile(mode) {
   console.log(`-- file path (${mode})`);
@@ -257,6 +276,7 @@ try {
   const isHome = routePath === '/';
   await scenarioMount(isHome);
   if (isHome) {
+    await scenarioDirect();
     await scenarioFile('skip');
     if (!fast) await scenarioFile('paced');
     await scenarioListen();
