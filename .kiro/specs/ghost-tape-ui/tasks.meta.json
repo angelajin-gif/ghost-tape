@@ -146,6 +146,25 @@
         "chatSessionId": "sess_d4cf91ac-be42-43a5-b284-b3f6f076806b",
         "timestamp": 1795587171869
       }
+    ],
+    "3.2 (Nov 26) File feeder with pacing and Skip": [
+      {
+        "executionId": "be6bf6dd-bf0a-40c6-9fb4-20d454080da1",
+        "chatSessionId": "sess_d4cf91ac-be42-43a5-b284-b3f6f076806b",
+        "timestamp": 1796150710620
+      },
+      {
+        "executionId": "be6bf6dd-bf0a-40c6-9fb4-20d454080da1",
+        "chatSessionId": "sess_d4cf91ac-be42-43a5-b284-b3f6f076806b",
+        "timestamp": 1796152119281
+      }
+    ],
+    "3.3 (Nov 26) Darkroom views: canvas, developed text, J-card sheet, single-line mode": [
+      {
+        "executionId": "be6bf6dd-bf0a-40c6-9fb4-20d454080da1",
+        "chatSessionId": "sess_d4cf91ac-be42-43a5-b284-b3f6f076806b",
+        "timestamp": 1796152121155
+      }
     ]
   }
 }

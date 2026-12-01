@@ -265,3 +265,8 @@ What I did: Ran the tape (743b64c6, Standard, 119 B) in a quiet dorm room. 30 cm
 What Kiro did: Traced the three logs with a header but no pass result to a bug: stop() terminated the worker 300 ms after a flush that could overtake queued audio. Fixed with an end marker on the audio channel and a 'flushed' reply. Added raw-audio recording to /?dev, tests/fixtures/real-room/ (README, manifest), npm run measure:fixtures, and per-tone equalization as a decoder option (off by default).
 What changed / what I learned: The 1 m header failures match the simulator's faded-tone finding in pattern, but the logs carry no per-tone levels; the recordings will show whether a tone fades and whether equalization helps.
 Screenshot: TODO
+### 2026-11-26 - ghost-tape-ui task 3.2: file feeder with pacing and Skip
+Feature: spec
+What I did: Asked Kiro to execute task 3.2 (src/ui/feeder.ts, tests/unit/ui/feeder.test.ts) under the Nov 26 scope cut (no property suite).
+What changed / what I learned: `createFeeder` takes a push/flush sink, an injectable clock, sleep and yield, and `onSkip` (the demo flow stops its PlayHandle there). Unit tests (9, real encodePayload + createDecoder, skip at several points and twice equals unpaced) pass; `npm run typecheck` clean; `vitest run tests/unit/ui tests/properties/ui` 20 files, 195 tests. Task not ticked.
+Screenshot: TODO

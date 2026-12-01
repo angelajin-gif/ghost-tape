@@ -133,14 +133,14 @@ The developer cut scope to fit the Dec 4, 5 pm ET deadline.
     - Done: replay tests pass; recording time per file is measured (target under 3 s) and logged; if over budget, move recording to a Vitest `globalSetup`.
     - _Requirements: 4.9, 11.2, 11.3, 11.7, 11.8, 37.3, 37.4, 37.5, 37.6; Property 10_
 
-  - [-] 3.2 (Nov 26) File feeder with pacing and Skip
+  - [x] 3.2 (Nov 26) File feeder with pacing and Skip
     - `src/ui/feeder.ts`: `createFeeder({ samples, rate, chunkSec, paceX, clock })` with fixed chunk boundaries by index (at most 1 s, default 0.5 s), release by the audio clock, `skip()` (idempotent, ignored after `finish`), exactly one `flush()`, no `reset()`, yield between chunks by a message-channel turn.
     - `tests/unit/ui/feeder.test.ts` (small unit test file, not a property suite; replaces P24 and P33): chunks at most 1 s, concatenation equals input, one `flush()` after the last chunk, no `reset()`, and `skip()` gives the same final events as the unpaced run.
     - Skip on the demo file also stops the speaker: the feeder's `skip()` is the signal the demo flow uses to stop the `PlayHandle` (confirmed by the developer, design decision D9).
     - Done: `feeder.test.ts` passes.
     - _Requirements: 12.3, 12.4, 12.7, 12.9, 12.10_
 
-  - [ ] 3.3 (Nov 26) Darkroom views: canvas, developed text, J-card sheet, single-line mode
+  - [-] 3.3 (Nov 26) Darkroom views: canvas, developed text, J-card sheet, single-line mode
     - `darkroom/glyphCanvas.ts` (sprite cache keyed by character, blur level, cell size and device pixel ratio; dirty cells; one draw per animation frame; clears the cache on font load), `darkroomView.ts` (Safelight with text label, tray, status line "Not yet developed", pass number, countdown, clarity and parts recovered, notices, "played N times", Developed text written hidden at `complete` then revealed, controls `disabled` until `complete`), `controller.ts` (port batches to a queue, one `reduceBatches` per frame, `nextWakeMs` timer, announcements from `a11y` copy, calls `stop()` on `complete`), `jcard/jcardView.ts` in `develop` mode, Single-line paragraph for ghosts ("Save as image" and "Start over" only; no "Reply"). The view exposes callbacks `onStartOver`, `onReply`, `onSaveImage`. The Glyph layer is `aria-hidden` with no text nodes. "Save as image" renders only if `loadPrint` exists, so the control is simply absent if task 9.3 is cut (note this in `KIRO_LOG.md`).
     - jsdom tests with `FakeAudioPort` and feeds built in the test from `encodePayload` pushed through the real `createDecoder` (no channel simulator; deadline cut): DOM half of P10 (letter text in `textContent` iff `complete`; Glyph layer adds 0 characters; both controls enabled iff `complete`; feeds ending in failure, stall or cancel never enable them); an announcement within 1000 ms for each event kind; the `robust-ghost` feed ends as a single paragraph and the `clean` feed ends as a J-card.
     - Done: jsdom flow tests pass (unit tests for the new pure logic only); headless check that the page mounts and the demo decodes; quick axe check of the page has no serious violations.
