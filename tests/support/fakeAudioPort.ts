@@ -150,7 +150,12 @@ export class FakeAudioPort implements AudioPort {
     return call.result.promise;
   }
 
-  openFeed(sampleRate: number, onBatch: (events: DecoderEvent[]) => void, onError?: (message: string) => void): FeedSession {
+  openFeed(
+    sampleRate: number,
+    onBatch: (events: DecoderEvent[]) => void,
+    onError?: (message: string) => void,
+    onFlushed?: () => void,
+  ): FeedSession {
     const call: FeedCall = { sampleRate, onBatch, onError, pushed: [], finishCalls: 0, cancelCalls: 0 };
     this.feedCalls.push(call);
     return {
@@ -159,6 +164,7 @@ export class FakeAudioPort implements AudioPort {
       },
       // The real session flushes exactly once; later calls do nothing [R12.7].
       finish: () => {
+        if (call.finishCalls === 0) onFlushed?.();
         call.finishCalls = 1;
       },
       cancel: () => {

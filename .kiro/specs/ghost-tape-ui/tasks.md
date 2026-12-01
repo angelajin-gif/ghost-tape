@@ -152,7 +152,7 @@ The developer cut scope to fit the Dec 4, 5 pm ET deadline.
     - Done: the demo flows pass on a feed built in the test through the fake port; typecheck clean; headless check that the page mounts and the demo decodes; quick axe check of the page has no serious violations.
     - _Requirements: 1.1 to 1.11, 3.1 to 3.9, 30.7_
 
-  - [-] 3.5 (Nov 26) Receive page: Listen, Upload, Start over
+  - [x] 3.5 (Nov 26) Receive page: Listen, Upload, Start over
     - `pages/receive.ts` (lazy chunk): exactly two options "Listen" and "Upload an audio file"; Listen follows 3.4's permission flow; Upload uses `decodeFile` (48000 Hz offline decode, mono mixing), the feeder at 1x with Skip, one `flush()`, "could not be read as audio" and "No ghost track found in that file" messages, "Start over" calling `reset()` once and clearing Paper, history and messages; one `pass-complete` indication per pass in a multi-pass file.
     - jsdom flow tests with feeds built in the test from `encodePayload` pushed through the real `createDecoder` (no channel simulator; deadline cut), including a file with three passes and a non-audio file.
     - Done: upload and listen flows pass with the fake port; messages come from `copy.ts` only; headless check that the page mounts and the demo decodes; quick axe check of the page has no serious violations.

@@ -47,8 +47,8 @@ export function createAudioPort(makeWorker: WorkerFactory = defaultWorkerFactory
       return { ok: false, reason: classifyMicFailure(started.reason, { secureContext, hasAudioInput: hasInput }) };
     },
 
-    openFeed(sampleRate, onBatch, onError = () => undefined): FeedSession {
-      return openFeed(makeWorker, sampleRate, onBatch, onError);
+    openFeed(sampleRate, onBatch, onError = () => undefined, onFlushed): FeedSession {
+      return openFeed(makeWorker, sampleRate, onBatch, onError, onFlushed);
     },
 
     async decodeFile(file) {

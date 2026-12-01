@@ -31,6 +31,12 @@ export const nav = {
 
 export const receive = {
   heading: 'Receive a tape',
+  intro: 'Listen to a ghost track from another device, or open one from an audio file.',
+  /** R12.5: the notice plus the formats the browser can usually read. */
+  fileUnreadable: 'That file could not be read as audio. Try a WAV, MP3 or M4A file.',
+  fileInputLabel: 'Audio file',
+  /** The file picker's `accept` filter: a value, not display text, kept here so the copy scan stays strict. */
+  fileAccept: 'audio/*,.wav,.mp3,.m4a',
 } as const;
 
 export const home = {

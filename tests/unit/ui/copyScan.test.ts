@@ -206,7 +206,7 @@ describe('copy.ts content (R38.4, R27.6)', () => {
     // A digit in a plain (non-function) string is a number baked into text. Fixed rule numbers
     // from the quoted drafts (10 tracks, 1 to 140, the year range) are allowed; demoTape and
     // examples are data.
-    const fixedNumbers = /10 tracks|1 to 140|2000 and 2255/;
+    const fixedNumbers = /10 tracks|1 to 140|2000 and 2255|MP3 or M4A file|\.mp3,\.m4a/;
     const statics: string[] = [];
     for (const [name, group] of Object.entries(copy)) {
       if (name === 'demoTape' || name === 'examples') continue;

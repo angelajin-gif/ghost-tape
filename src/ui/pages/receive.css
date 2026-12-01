@@ -1,0 +1,38 @@
+/* Receive page: Darkroom plus the two ways in. Tokens only (R36.4). */
+.gt-receive {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  max-inline-size: calc(var(--sp-8) * 9);
+}
+.gt-receive [hidden] {
+  display: none;
+}
+.gt-receive p {
+  margin: 0;
+}
+.gt-receive-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border: var(--hairline) solid var(--dr-mute);
+  border-radius: var(--sp-1);
+}
+.gt-receive-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.gt-receive-panel-title {
+  margin: 0;
+}
+.gt-receive-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.gt-receive .gt-button:disabled {
+  color: var(--dr-mute);
+  cursor: default;
+}

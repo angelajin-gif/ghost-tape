@@ -71,7 +71,13 @@ export interface AudioPort {
    * `onActivity` gets the once-per-second heartbeat.
    */
   listen(onBatch: (events: DecoderEvent[]) => void, onActivity?: (activity: ListenActivity) => void): Promise<ListenResult>;
-  openFeed(sampleRate: number, onBatch: (events: DecoderEvent[]) => void, onError?: (message: string) => void): FeedSession;
+  /** `onFlushed` fires once, after the events of `finish()` were delivered through `onBatch` [R12.7]. */
+  openFeed(
+    sampleRate: number,
+    onBatch: (events: DecoderEvent[]) => void,
+    onError?: (message: string) => void,
+    onFlushed?: () => void,
+  ): FeedSession;
   /** Decoded at 48000 Hz and averaged to mono [R12.3]. */
   decodeFile(file: Blob): Promise<Result<{ samples: Float32Array; sampleRate: number }>>;
   fetchAsset(url: string): Promise<Result<ArrayBuffer>>;

@@ -12,12 +12,15 @@
 //      copy.ts appears and the Fixing moment finishes
 //   C. listen path: getUserMedia is replaced by the served demo WAV (as scripts/browser-smoke.mjs
 //      does), the page plays and listens, and the Darkroom reaches `complete`
+// Route `/receive` runs scenario A's generic checks plus a real file upload (the file input is set
+// with DOM.setFileInputFiles): a text file must give "could not be read as audio", the demo WAV
+// must develop to the final state with the letter in the DOM (paced at 1x, or via Skip with --fast).
 // Other routes only get scenario A's generic checks (h1, nav, no console errors).
 //
 // Env: CHROME (browser binary), GT_URL (base URL, default http://localhost:5199), GT_CDP_PORT.
 // Exits 0 when every check passed, 1 otherwise, and prints one line per check.
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -176,6 +179,50 @@ async function scenarioListen() {
   noConsoleErrors('no console errors (listen)');
 }
 
+/** Chooses a real file in the page's file input through the DevTools protocol (fires `change`). */
+async function chooseFileInPage(filePath) {
+  const { result: doc } = await send('DOM.getDocument', { depth: 0 });
+  const { result: found } = await send('DOM.querySelector', { nodeId: doc.root.nodeId, selector: 'input[type="file"]' });
+  if (!found.nodeId) throw new Error('no file input on the page');
+  await send('DOM.setFileInputFiles', { nodeId: found.nodeId, files: [filePath] });
+}
+
+async function scenarioReceive() {
+  console.log('-- receive page: real file upload');
+  await open('/receive');
+  check('Listen and Upload offered together', await evaluate(`[window.__copy.actions.listen, window.__copy.actions.upload].every((l) => [...document.querySelectorAll('button')].some((b) => b.textContent === l && !b.hidden))`));
+  check('Darkroom mounted', await waitFor(`document.querySelector('.gt-dr')`, 2000));
+
+  // A text file is not audio: the browser cannot decode it.
+  const notAudio = join(profile, 'notes.txt');
+  writeFileSync(notAudio, 'this is not audio\n');
+  await chooseFileInPage(notAudio);
+  check('non-audio file gives the "could not be read as audio" message', await waitFor(`document.querySelector('.gt-receive-message')?.textContent.includes('could not be read as audio')`, 10000));
+  check('message comes from copy.ts', await evaluate(`document.querySelector('.gt-receive-message').textContent === window.__copy.receive.fileUnreadable`));
+  check('both ways in still offered after the error', await evaluate(`[window.__copy.actions.listen, window.__copy.actions.upload].every((l) => [...document.querySelectorAll('button')].some((b) => b.textContent === l && !b.hidden && !b.disabled))`));
+  noConsoleErrors('no console errors (non-audio file)');
+
+  // The demo track, uploaded for real: decodeAudioData at 48000 Hz, worker decoder, paced feed.
+  const started = Date.now();
+  await chooseFileInPage(join(process.cwd(), demoWavPath.slice(1)));
+  check('message cleared when the next file starts', await waitFor(`document.querySelector('.gt-receive-message').hidden`, 5000));
+  if (fast) {
+    check('Skip offered while the file is paced', await waitButtonEnabledOrVisible('window.__copy.actions.skip', 15000));
+    await clickButton('window.__copy.actions.skip');
+  }
+  const done = await waitFor(developed, fast ? 30000 : 60000, 'developed letter from the uploaded file');
+  check(`uploaded demo develops to the final state${fast ? ' (Skip)' : ' (paced)'}`, done, `${((Date.now() - started) / 1000).toFixed(1)} s`);
+  check('letter text is in the DOM', await evaluate(`document.body.textContent.includes(window.__copy.demoTape.letter)`));
+  check('no "no ghost track" message after a good file', await evaluate(`!document.body.textContent.includes(window.__copy.notices.noGhostTrack)`));
+  check('Skip gone after the feed', await evaluate(`[...document.querySelectorAll('button')].filter((b) => b.textContent === window.__copy.actions.skip).every((b) => b.hidden)`));
+  await waitButtonEnabled('window.__copy.actions.startOver', 5000);
+  await clickButton('window.__copy.actions.startOver');
+  // Scoped to the Darkroom: the shell's live region keeps the announced letter for a while by design.
+  const emptied = await waitFor(`(() => { const t = document.querySelector('.gt-dr').textContent; return t.includes(window.__copy.darkroom.waiting) && !t.includes(window.__copy.demoTape.letter); })()`, 3000);
+  check('Start over empties the tray', emptied);
+  noConsoleErrors('no console errors (receive)');
+}
+
 try {
   let target;
   for (let i = 0; i < 50 && !target; i++) {
@@ -214,6 +261,7 @@ try {
     if (!fast) await scenarioFile('paced');
     await scenarioListen();
   }
+  if (routePath === '/receive') await scenarioReceive();
 } catch (error) {
   check('script ran to the end', false, error instanceof Error ? error.message : String(error));
 } finally {

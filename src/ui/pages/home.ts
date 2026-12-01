@@ -6,7 +6,8 @@
 // page decides which controls are offered, never what the Darkroom shows.
 import demoUrl from '../assets/ghost-tape-demo.wav?url';
 import { getAudioPort } from '../appPort';
-import type { AudioPort, ListenSession, MicFailure, PlayHandle } from '../audioPort';
+import type { AudioPort, ListenSession, PlayHandle } from '../audioPort';
+import { MIC_MESSAGE, rateSupported, sharedPermission, type PermissionSession } from '../micMessages';
 import * as copy from '../copy';
 import { mountDarkroom, type DarkroomHandle } from '../darkroom/controller';
 import { createFeeder, type Feeder } from '../feeder';
@@ -14,14 +15,7 @@ import type { RouteContext, RouteModule } from '../routes';
 import type { DecoderEvent } from '../../modem/types';
 import './home.css';
 
-/** Lowest and highest sample rate (Hz) the decoder supports [R3.8]. */
-const MIN_RATE_HZ = 16000;
-const MAX_RATE_HZ = 48000;
-
-/** What survives a visit to another route: the visitor has already read the explanation [R3.1]. */
-export interface HomeSession {
-  permissionConfirmed: boolean;
-}
+export type HomeSession = PermissionSession;
 
 export interface HomeDeps {
   readonly getPort: () => AudioPort;
@@ -37,16 +31,6 @@ interface DemoAudio {
 }
 
 type MicState = 'ok' | 'denied' | 'unavailable';
-
-const MIC_MESSAGE: Readonly<Record<MicFailure, string>> = {
-  denied: copy.micErrors.denied,
-  'no-microphone': copy.micErrors.noMicrophone,
-  'insecure-context': copy.micErrors.insecureContext,
-  'rate-unsupported': copy.micErrors.unsupportedRate,
-  failed: copy.errors.generic,
-};
-
-const rateSupported = (rateHz: number): boolean => rateHz >= MIN_RATE_HZ && rateHz <= MAX_RATE_HZ;
 
 export function createHomePage(deps: HomeDeps): RouteModule {
   const session: HomeSession = deps.session ?? { permissionConfirmed: false };
@@ -435,4 +419,4 @@ export function createHomePage(deps: HomeDeps): RouteModule {
   };
 }
 
-export const route: RouteModule = createHomePage({ getPort: getAudioPort, demoUrl, session: { permissionConfirmed: false } });
+export const route: RouteModule = createHomePage({ getPort: getAudioPort, demoUrl, session: sharedPermission });

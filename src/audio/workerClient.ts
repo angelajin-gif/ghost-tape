@@ -32,6 +32,7 @@ export function openFeed(
   sampleRate: number,
   onBatch: (events: DecoderEvent[]) => void,
   onError: (message: string) => void,
+  onFlushed?: () => void,
 ): FeedHandle {
   const worker = make();
   let closed = false;
@@ -47,7 +48,11 @@ export function openFeed(
     if (m.type === 'events') {
       if (m.events.length > 0) onBatch([...m.events]);
     } else if (m.type === 'error') onError(m.message);
-    else if (m.type === 'flushed') close();
+    else if (m.type === 'flushed') {
+      close();
+      // Every event of flush() was delivered before this message, so callers can judge the result now.
+      onFlushed?.();
+    }
   };
   worker.postMessage({ type: 'start', sampleRate });
   return {
