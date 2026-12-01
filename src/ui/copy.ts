@@ -130,6 +130,7 @@ export const compose = {
   date: 'Date',
   track: (n: number): string => `Track ${n}`,
   letter: 'Letter',
+  tracks: 'Tracks',
   titlePlaceholder: 'A tape for you',
   fromPlaceholder: 'Your name',
   toPlaceholder: 'Their name',
@@ -176,6 +177,8 @@ export const validation = {
       : `This tape is ${excess} characters too long. Shorten the letter, or remove ${removeTracks} ${removeTracks === 1 ? 'track' : 'tracks'}.`,
   generic: 'Something in this field cannot be sent. Please check it.',
   recordFailed: 'The tape could not be recorded. Please try again.',
+  /** Label used when a reason names a field the mapping does not know. */
+  thisField: 'This field',
 } as const;
 
 export const send = {

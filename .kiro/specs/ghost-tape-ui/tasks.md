@@ -168,7 +168,7 @@ The developer cut scope to fit the Dec 4, 5 pm ET deadline.
   - Ensure all tests pass, ask the user if questions arise. Confirm the demo, receive and darkroom flows pass on recorded feeds, the added `npm test` time so far is within budget, and `KIRO_LOG.md` has an entry for each finished task.
 
 - [ ] 5. Nov 27: Composer, REC, send options, download audio
-  - [ ] 5.1 (Nov 27) Character conversion, validation, plain-language mapping and broadcast suggestion
+  - [x] 5.1 (Nov 27) Character conversion, validation, plain-language mapping and broadcast suggestion
     - `composer/convert.ts` (`convertChars` with the fixed table, CR LF handling for the letter only, idempotent, returns `{ text, converted }`), `draft.ts` (`Draft`, `draftToPayload`), `validate.ts` (pre-checks in the design order, all field errors at once, counters "N of limit", unsupported-character highlight ranges, newline outside the letter, date range 2000-01-01 to 2255-12-31, trio empty, size cap through the Carrier table), `messages.ts` (`messageForReason` over every reason pattern, generic fallback, `fieldLabel`), `broadcastSuggest.ts` (`suggestBroadcast(letter, title)`).
     - Tests: plain unit tests (not fast-check suites) for `convert`, `validate` (errors empty iff `serializePayload` succeeds within the cap; no modem reason text, `U+`, `tracks[`, profile name or byte count of internals in any message; REC disabled iff errors), `messages` and `broadcastSuggest` (length, no newline, word boundary, empty on non-charset, passes `encodeText`).
     - Done: unit tests for the new pure logic only pass.
@@ -180,7 +180,7 @@ The developer cut scope to fit the Dec 4, 5 pm ET deadline.
     - Done: P15 and P16 pass; time of the duration test is logged against the 3 s estimate, and trimmed to the 50 random plus fixed cases if over.
     - _Requirements: 20.1 to 20.7; Properties 15, 16_
 
-  - [ ] 5.3 (Nov 27) Composer page: J-card edit mode, tracks, draft store, reply prefill
+  - [-] 5.3 (Nov 27) Composer page: J-card edit mode, tracks, draft store, reply prefill
     - `jcard/jcardView.ts` `edit` mode sharing `jcardLayout` with the Darkroom; `pages/compose.ts` (lazy chunk) and `composer/composerView.ts`: a real input or textarea with a label for every field (card art `aria-hidden`), `aria-describedby` messages, polite announcer, mirror-element highlight of unsupported characters, counters, conversion notices, REC key disabled while errors exist, tracks add and remove with the focus rules, "Add track" disabled at 10, Flip as an instant face swap (animation is task 8.6), live duration text and cassette, outdated-duration marking. `composer/draftStore.ts`: memory by default, `localStorage` only after the consent checkbox, deletion and confirmation within 1 s on withdrawal, blocked storage notice. Reply: `appState.prefill` (swapped `from` and `to`, nothing else carried), consumed once on mount; wire the Darkroom's `onReply` to navigate within 300 ms.
     - Tests: unit tests for the new pure logic only (reply prefill swap); jsdom tests for focus order, label association, 44 px targets declared in tokens, consent flow, blocked storage, 360 px layout classes.
     - Done: unit tests for the new pure logic only pass; the composer flows pass against `FakeAudioPort`; copy scan stays clean; headless check that the page mounts and the demo decodes; quick axe check of the page has no serious violations.
