@@ -151,6 +151,8 @@ describe('Upload (R12.3 to R12.10)', () => {
     mount({ paceX: Infinity });
     chooseFile();
     await until(() => text().includes(copy.demoTape.letter));
+    // The letter can develop before the feeder reaches its final flush, so wait for the flush itself.
+    await until(() => port.flushes >= 1);
     expect(port.feedCalls).toHaveLength(1);
     expect(port.feedCalls[0]!.sampleRate).toBe(RATE);
     expect(port.flushes).toBe(1);
@@ -167,7 +169,7 @@ describe('Upload (R12.3 to R12.10)', () => {
     expect(buttonByLabel(copy.actions.listen)?.disabled).toBe(true);
     click(copy.actions.skip);
     await until(() => text().includes(copy.demoTape.letter));
-    expect(shown(copy.actions.skip)).toBe(false);
+    await until(() => port.flushes >= 1 && !shown(copy.actions.skip));
     expect(port.flushes).toBe(1);
   });
 

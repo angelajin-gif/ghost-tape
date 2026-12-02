@@ -351,6 +351,7 @@ describe('demo file path (R1.7, R1.10, R12.10)', () => {
     await until(() => text().includes(copy.demoTape.letter));
     expect(port.playCalls).toHaveLength(1);
     expect(port.feedCalls).toHaveLength(1);
+    await until(() => port.feedCalls[0]!.finishCalls >= 1); // the letter can develop before the feeder's final call
     expect(port.feedCalls[0]!.finishCalls).toBe(1);
     expect(port.feedCalls[0]!.sampleRate).toBe(RATE);
     await until(() => !cta().hidden);

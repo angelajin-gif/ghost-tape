@@ -32,6 +32,7 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import jsQR from 'jsqr';
 
 const args = process.argv.slice(2);
 const fast = args.includes('--fast');
@@ -43,6 +44,8 @@ const demoWavPath = '/src/ui/assets/ghost-tape-demo.wav';
 const profile = mkdtempSync(join(tmpdir(), 'gt-ui-smoke-'));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** The Tape link the compose scenario produced with a real click on "Send a link". */
+let composedLink = '';
 const results = [];
 const check = (name, ok, detail = '') => {
   results.push({ name, ok });
@@ -170,10 +173,10 @@ async function scenarioFile(mode) {
 const waitButtonEnabledOrVisible = (label, ms) =>
   waitFor(`(() => { const s = ${buttonState(label)}; return s && !s.hidden; })()`, ms, `button ${label}`);
 
-async function scenarioListen() {
-  console.log('-- listen path (fake microphone)');
-  // The microphone becomes the demo WAV, looped with 1 s of silence, through Web Audio into a MediaStream.
-  const fakeMic = `(async () => {
+// The microphone becomes the demo WAV, looped with 1 s of silence, through Web Audio into a MediaStream.
+// Shared by the `/` Listen scenario and the player's "Open it here" scenarios (the demo tape is the
+// tape those links carry, so the microphone hears the letter the link promises).
+const fakeMic = `(async () => {
     const ctx = new AudioContext({ sampleRate: 48000 });
     const data = await (await fetch(${JSON.stringify(demoWavPath)})).arrayBuffer();
     const track = await ctx.decodeAudioData(data);
@@ -194,6 +197,9 @@ async function scenarioListen() {
     };
     return true;
   })()`;
+
+async function scenarioListen() {
+  console.log('-- listen path (fake microphone)');
   await open('/', fakeMic);
   await clickButton('window.__copy.home.demoPrompt');
   check('explanation shown before the microphone is asked', await evaluate(`document.body.textContent.includes(window.__copy.permission.explanation) && window.__constraints === null`));
@@ -351,6 +357,7 @@ async function scenarioSendLink(tape) {
   check('link not shown before the choice', await evaluate(`document.querySelector('.gt-link-text')?.hidden !== false`));
   await realClick('window.__copy.send.sendLink');
   const link = await evaluate(`(() => { const t = document.querySelector('.gt-link-text'); return t && !t.hidden ? t.textContent : ''; })()`);
+  composedLink = link;
   check('link starts with page origin + /play#1', link.startsWith(`${origin}/play#1`), link.slice(0, 40));
   check('link is under 2000 characters', link.length > 0 && link.length < 2000, `${link.length}`);
   check('link text is selectable', await evaluate(`getComputedStyle(document.querySelector('.gt-link-text')).userSelect !== 'none'`));
@@ -422,6 +429,73 @@ async function scenarioCompose() {
   check('one horizontal-scroll check at 420 px: none', await evaluate(`document.documentElement.scrollWidth <= document.documentElement.clientWidth`));
   noConsoleErrors('no console errors (compose)');
   await scenarioRecAndDownload(tape);
+  // The whole chain: the link the Composer just made, opened on the player.
+  if (composedLink) await playFromLink('compose to link to player', new URL(composedLink).pathname + new URL(composedLink).hash, tape);
+  else check('compose produced a link to open on the player', false);
+}
+
+/**
+ * Task 6.2: a Tape link opened on /play. The envelope shows title and from only, the fragment is
+ * gone from the address bar, the QR decodes (jsqr, an independent decoder) to the Receive URL, the
+ * controls wake up after the real encoder ran in the worker, "Play the tape" never asks for the
+ * microphone, and "Open it here" (fake microphone = demo WAV, the same tape) develops the letter.
+ */
+async function playFromLink(name, linkPath, tape) {
+  console.log(`-- player: ${name}`);
+  const origin = new URL(base).origin;
+  await open(linkPath, `window.__gum = 0; const g = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); navigator.mediaDevices.getUserMedia = (c) => { window.__gum += 1; return g(c); }`);
+  check('envelope shows the title', await waitFor(`document.querySelector('.gt-player-title')?.textContent === ${JSON.stringify(tape.title)}`, 5000));
+  check('envelope shows from', await evaluate(`document.querySelector('.gt-player-from').textContent.includes(${JSON.stringify(tape.from)})`));
+  check('letter and tracks are not in the DOM before complete', await evaluate(`(() => { const t = document.body.textContent; return !t.includes(${JSON.stringify(tape.letter)}) && !t.includes(${JSON.stringify(tape.track)}); })()`));
+  check('fragment removed from the address bar', await evaluate(`location.hash === '' && location.pathname === '/play'`));
+  check('both controls are present', await evaluate(`${buttonState('window.__copy.player.play')} !== null && ${buttonState('window.__copy.player.openHere')} !== null`));
+
+  check('QR canvas shown with the hand-off line', await waitFor(`document.querySelector('canvas.gt-qr') && document.body.textContent.includes(window.__copy.player.openElsewhere)`, 5000));
+  const qr = await evaluate(`(() => { const c = document.querySelector('canvas.gt-qr'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height); return { w: c.width, h: c.height, cssW: c.getBoundingClientRect().width, data: Array.from(d.data) }; })()`);
+  const decoded = jsQR(Uint8ClampedArray.from(qr.data), qr.w, qr.h);
+  check('QR decodes to the Receive URL and nothing else', decoded?.data === `${origin}/receive`, decoded ? decoded.data : 'not decodable');
+  const cells = decoded ? 17 + 4 * decoded.version + 8 : 1;
+  check('QR modules are at least 4 CSS px (quiet zone included in the count)', qr.cssW / cells >= 4, `${(qr.cssW / cells).toFixed(1)} px`);
+
+  const started = Date.now();
+  check('both controls enabled after the worker encoded the track', await waitButtonEnabled('window.__copy.player.play', 20000) && (await waitButtonEnabled('window.__copy.player.openHere', 1000)), `${((Date.now() - started) / 1000).toFixed(1)} s`);
+  await clickButton('window.__copy.player.play');
+  check('"Play the tape" plays without opening the microphone', (await waitFor(`${buttonState('window.__copy.player.play')}.disabled`, 3000)) && (await evaluate(`window.__gum === 0`)));
+  noConsoleErrors(`no console errors (player, ${name})`);
+
+  // A fresh page for the listening run: the fake microphone is the demo WAV.
+  await open(linkPath, fakeMic);
+  check('Open it here enabled', await waitButtonEnabled('window.__copy.player.openHere', 20000));
+  await clickButton('window.__copy.player.openHere');
+  await clickButton('window.__copy.permission.confirm');
+  check('letter still absent while listening starts', await evaluate(`!document.body.textContent.includes(${JSON.stringify(tape.letter)})`));
+  const done = await waitFor(developed, 60000, 'developed letter on the player');
+  check('Open it here develops the letter', done);
+  check('title, from and tracks appear after complete', await evaluate(`(() => { const t = document.querySelector('.gt-dr').textContent; return t.includes(${JSON.stringify(tape.title)}) && t.includes(${JSON.stringify(tape.from)}) && t.includes(${JSON.stringify(tape.track)}); })()`));
+  noConsoleErrors(`no console errors (player open here, ${name})`);
+}
+
+async function scenarioPlayer() {
+  console.log('-- player: mount without a fragment');
+  await open('/play');
+  check('no fragment: damaged message, no play controls', await waitFor(`document.body.textContent.includes(window.__copy.player.damagedLink)`, 5000) && (await evaluate(`${buttonState('window.__copy.player.play')} === null && ${buttonState('window.__copy.player.openHere')} === null`)));
+  check('damaged state offers a Receive link', await evaluate(`Boolean(document.querySelector('.gt-player a[href="/receive"]'))`));
+  noConsoleErrors('no console errors (player, no fragment)');
+
+  const tape = await evaluate(`({ title: window.__copy.demoTape.title, from: window.__copy.demoTape.from, to: window.__copy.demoTape.to, track: window.__copy.demoTape.tracks[0], letter: window.__copy.demoTape.letter })`);
+  const link = await evaluate(`import('/src/ui/fragment.ts').then((m) => m.buildTapeLink(location.origin, { kind: 'tape', title: window.__copy.demoTape.title, from: window.__copy.demoTape.from, to: window.__copy.demoTape.to, date: window.__copy.demoTape.date, tracks: [...window.__copy.demoTape.tracks], letter: window.__copy.demoTape.letter }))`);
+  check('page built a link from the demo tape', link?.ok === true, link?.ok ? `${link.value.length} chars` : String(link?.reason));
+  if (!link?.ok) return;
+  const url = new URL(link.value);
+
+  // A damaged link: the last characters cut off.
+  await open(url.pathname + url.hash.slice(0, -9));
+  check('truncated link: damaged message, no controls, no tape content', await waitFor(`document.body.textContent.includes(window.__copy.player.damagedLink)`, 5000) && (await evaluate(`${buttonState('window.__copy.player.play')} === null && ${buttonState('window.__copy.player.openHere')} === null && !document.body.textContent.includes(window.__copy.demoTape.title)`)));
+  await open(`${url.pathname}#2${url.hash.slice(2)}`);
+  check('unknown version: damaged message', await waitFor(`document.body.textContent.includes(window.__copy.player.damagedLink)`, 5000));
+  noConsoleErrors('no console errors (player, bad links)');
+
+  await playFromLink('demo tape link', url.pathname + url.hash, tape);
 }
 
 try {
@@ -465,6 +539,7 @@ try {
   }
   if (routePath === '/receive') await scenarioReceive();
   if (routePath === '/compose') await scenarioCompose();
+  if (routePath === '/play') await scenarioPlayer();
 } catch (error) {
   check('script ran to the end', false, error instanceof Error ? error.message : String(error));
 } finally {

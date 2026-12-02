@@ -204,13 +204,13 @@ The developer cut scope to fit the Dec 4, 5 pm ET deadline.
     - Done: unit tests for the new pure logic only pass; the 36-character Receive URL is version 3.
     - _Requirements: 24.1 to 24.9; Property 19_
 
-  - [-] 6.2 (Nov 28) Tape-player page
+  - [x] 6.2 (Nov 28) Tape-player page
     - `pages/player.ts` (lazy chunk): decode the fragment, validate with `deserializePayload`, `history.replaceState` to drop the fragment, closed envelope with title and from only (letter and tracks not in the DOM), encode through the port with the `link` profile and the 10 s timeout, "Play the tape" and "Open it here" disabled until ready, "damaged or incomplete" state with a Receive link and no play controls, "could not be prepared" state, QR of the Receive URL with the copy line, "Open it here" runs the demo-loop controller from 3.4 in the Darkroom and shows the payload only after `complete`.
     - jsdom tests: valid link, bad links (empty, unknown version, bad characters, truncated), encode failure and timeout, reload after `replaceState`.
     - Done: unit tests for the new pure logic only pass; flows pass with the fake port; the sealed envelope shows no letter text before `complete`; headless check that the page mounts and the demo decodes; quick axe check of the page has no serious violations.
     - _Requirements: 23.1 to 23.10, 24.1, 24.2, 24.7_
 
-  - [ ] 6.3 (Nov 28) Side B broadcaster: pass scheduler, pass counter, wake lock
+  - [-] 6.3 (Nov 28) Side B broadcaster: pass scheduler, pass counter, wake lock
     - `passClock.ts` (`passIndexAt`), `src/audio/passScheduler.ts` and `wakeLock.ts` if not added in 1.1, `pages/broadcast.ts` (lazy chunk): message field 1 to 140 characters validated with the ghost rules, ON AIR disabled with a plain message when invalid, one pass encoded with the `broadcast` profile and scheduled on the audio clock with 1 s gaps, pulsing light (steady under reduced motion), pass counter from the audio clock, edit-while-on-air (valid: next pass boundary, counter reset, notice; invalid: keep looping, show error), Stop within 200 ms, playback-failed state, wake lock with unsupported note, QR of the Receive URL at least 200 px wide at 360 px, no horizontal scroll at 360 px.
     - `tests/unit/ui/passClock.test.ts` (unit test for `passIndexAt`, not a property suite). jsdom tests with `FakeAudioPort.schedule` for the on-air, edit and stop flows.
     - Done: unit tests for the new pure logic only pass; the broadcaster flows pass with the fake port; headless check that the page mounts and the demo decodes; quick axe check of the page has no serious violations.

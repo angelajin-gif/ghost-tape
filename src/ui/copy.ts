@@ -211,8 +211,10 @@ export const player = {
   closedEnvelope: 'A tape is waiting for you.',
   play: 'Play the tape',
   openHere: 'Open it here',
-  damagedLink: 'This link is damaged. Ask the sender for a new one.',
+  damagedLink: 'This link is damaged or incomplete. Ask the sender for a new one.',
   couldNotPrepare: 'The tape could not be prepared for playing.',
+  /** Link to the Receive page, shown with the damaged and could-not-prepare messages (R23.2, R23.5). */
+  goToReceive: 'Go to Receive',
   openElsewhere: 'Open this on another device to listen',
 } as const;
 

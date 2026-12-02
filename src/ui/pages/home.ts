@@ -24,11 +24,26 @@ export interface HomeDeps {
   /** Feeder speed relative to real time; 1 unless a test says otherwise [R12.4]. */
   readonly paceX?: number;
   readonly session?: HomeSession;
+  /** Reuse of this page's play-and-listen loop for another track (the Tape-player's "Open it here", R23.8). */
+  readonly loop?: HomeLoop;
 }
 
-interface DemoAudio {
+export interface DemoAudio {
   readonly samples: Float32Array;
   readonly sampleRate: number;
+}
+
+/**
+ * Turns the home page into the bare loop: one button, the permission panel, the Darkroom and the
+ * messages. No intro, card title, file link or call to action; the button's label, the audio it
+ * plays and when it may be used come from the caller.
+ */
+export interface HomeLoop {
+  readonly label: string;
+  readonly loadAudio: () => Promise<DemoAudio | undefined>;
+  /** The button stays disabled while this is false; call `refresh` after it changes. */
+  readonly ready: () => boolean;
+  readonly onMounted?: (api: { refresh(): void }) => void;
 }
 
 type MicState = 'ok' | 'denied' | 'unavailable';
@@ -105,7 +120,8 @@ export function createHomePage(deps: HomeDeps): RouteModule {
       hintEl.textContent = copy.notices.noSignal;
 
       const buttons = el('div', 'gt-home-buttons');
-      const demoBtn = button(copy.home.demoPrompt, () => onDemo());
+      const loop = deps.loop;
+      const demoBtn = button(loop?.label ?? copy.home.demoPrompt, () => onDemo());
       const tryAgainBtn = button(copy.actions.tryAgain, () => void startListen());
       const playAgainBtn = button(copy.actions.playAgain, () => void playAgain());
       const fileBtn = button(copy.actions.decodeDemoFile, () => void startFile());
@@ -119,8 +135,13 @@ export function createHomePage(deps: HomeDeps): RouteModule {
       ctaLink.textContent = copy.home.callToActionLink;
       cta.append(ctaText, ctaLink);
 
-      card.append(cardTitle, panel, messageEl, hintEl, buttons, cta);
-      page.append(intro, darkHost, card);
+      if (loop) {
+        card.append(panel, messageEl, hintEl, buttons);
+        page.append(darkHost, card);
+      } else {
+        card.append(cardTitle, panel, messageEl, hintEl, buttons, cta);
+        page.append(intro, darkHost, card);
+      }
 
       // ---- Rendering of the controls ----
       const render = (): void => {
@@ -140,6 +161,11 @@ export function createHomePage(deps: HomeDeps): RouteModule {
         cta.hidden = !completed;
         // Only one demo run may feed the Decoder at a time [R1.10].
         for (const b of [demoBtn, playAgainBtn, fileBtn, tryAgainBtn]) b.disabled = busy;
+        if (loop) {
+          fileBtn.hidden = true;
+          const notReady = !loop.ready();
+          for (const b of [demoBtn, playAgainBtn, tryAgainBtn]) b.disabled = busy || notReady;
+        }
       };
 
       // ---- Run plumbing ----
@@ -185,6 +211,7 @@ export function createHomePage(deps: HomeDeps): RouteModule {
       /** The bundled demo file, fetched through the port and decoded at 48000 Hz [R1.9]. */
       const loadDemo = async (): Promise<DemoAudio | undefined> => {
         if (demoAudio) return demoAudio;
+        if (loop) return loop.loadAudio();
         const asset = await port.fetchAsset(deps.demoUrl);
         if (!asset.ok) return undefined;
         const decoded = await port.decodeFile(new Blob([asset.value]));
@@ -405,6 +432,7 @@ export function createHomePage(deps: HomeDeps): RouteModule {
         stop: () => stopMic(), // `complete` ends the listening [R3.9]
       });
       render();
+      loop?.onMounted?.({ refresh: render });
 
       teardown = (): void => {
         if (disposed) return;
