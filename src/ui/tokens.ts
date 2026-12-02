@@ -142,6 +142,12 @@ export const ENCODE_TIMEOUT_MS = 10_000;
 /** How long a download's object URL stays valid after the save was started. */
 export const REVOKE_DELAY_MS = 60_000;
 export const LINK_MAX_CHARS = 2000;
+/** Side B: how often the Broadcaster checks the audio clock, queues passes and updates the counter. */
+export const BROADCAST_TICK_MS = 250;
+/** Side B: the first pass starts this long after ON AIR so the scheduler is never late. */
+export const BROADCAST_LEAD_SEC = 0.1;
+/** Side B: this many ticks with a frozen audio clock means playback stopped (R28.4). */
+export const BROADCAST_STALL_TICKS = 8;
 
 // QR (R24): colours are fixed by the QR standard (dark modules on a light ground), not by the palettes.
 export const QR_DARK = '#000000';

@@ -1,0 +1,85 @@
+/* Broadcast page (Side B). Tokens only (R36.4). Designed for 360 px first: one column, nothing
+   wider than the screen (R28.11). The ON AIR pulse runs for --dur-pulse, which is 0 under
+   reduced motion, so the light is then steady (R28.12). */
+.gt-broadcast {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  max-inline-size: calc(var(--sp-8) * 9);
+  box-sizing: border-box;
+}
+.gt-broadcast [hidden] {
+  display: none;
+}
+.gt-broadcast p {
+  margin: 0;
+}
+.gt-broadcast-field {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: var(--tap-min);
+  padding: var(--sp-2) var(--sp-3);
+  color: var(--dr-ink);
+  background: var(--dr-paper);
+  border: var(--hairline) solid var(--dr-mute);
+  border-radius: var(--sp-1);
+  font-size: var(--fs-body);
+}
+.gt-broadcast-field:focus-visible {
+  outline: var(--sp-1) solid var(--dr-warm);
+  outline-offset: var(--sp-1);
+}
+.gt-broadcast-chars,
+.gt-broadcast-notice {
+  color: var(--dr-mute);
+}
+.gt-broadcast-error {
+  color: var(--dr-warm);
+}
+.gt-broadcast-subheading {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-lead);
+}
+.gt-broadcast-example-row,
+.gt-broadcast-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.gt-broadcast .gt-button:disabled {
+  color: var(--dr-mute);
+  cursor: default;
+}
+.gt-broadcast-onair,
+.gt-broadcast-stop {
+  min-block-size: var(--rec-min);
+}
+.gt-air-light {
+  padding: var(--sp-1) var(--sp-3);
+  color: var(--dr-mute);
+  background: var(--dr-ground);
+  border: var(--hairline) solid var(--dr-mute);
+  border-radius: var(--sp-5);
+}
+.gt-air-light[data-on='true'] {
+  color: var(--dr-ground);
+  background: var(--dr-safelight);
+  border-color: var(--dr-safelight);
+  animation: gt-air-pulse var(--dur-pulse) ease-in-out infinite alternate;
+}
+@keyframes gt-air-pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.5;
+  }
+}
+.gt-broadcast-pass {
+  font-size: var(--fs-lead);
+}
+.gt-broadcast-qr .gt-qr {
+  max-inline-size: 100%;
+  block-size: auto;
+}

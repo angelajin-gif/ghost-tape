@@ -58,6 +58,8 @@ export interface ComposerOptions {
   readonly debounceMs?: number;
   /** Origin, clipboard and share for "Send a link"; the browser's own when omitted (tests inject fakes). */
   readonly sendLinkEnv?: SendLinkEnv;
+  /** "Make it a broadcast" was chosen; without this the control is not shown. */
+  readonly onBroadcast?: (draft: Draft) => void;
 }
 
 export interface ComposerHandle {
@@ -311,7 +313,10 @@ export function mountComposer(o: ComposerOptions): ComposerHandle {
   const downloadError = el('p', 'gt-msg', 'gt-msg-error', 'gt-download-error');
   downloadError.hidden = true;
   const downloadBtn = button(copy.send.download, () => void runDownload(), 'gt-button', 'gt-download');
-  sendOptions.append(sendHeading, sendSlot, fileFacts, downloadBtn, downloadError);
+  // "Make it a broadcast" (R26.1): hands the letter and title to the Broadcaster, which prefills its field.
+  const broadcastBtn = button(copy.send.broadcastHandoff, () => o.onBroadcast?.(draft), 'gt-button', 'gt-broadcast-handoff');
+  broadcastBtn.hidden = o.onBroadcast === undefined;
+  sendOptions.append(sendHeading, sendSlot, fileFacts, downloadBtn, downloadError, broadcastBtn);
 
   const main = el('div', 'gt-compose-main');
   main.append(card.element, frontActions, flipBtn);

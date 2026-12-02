@@ -498,6 +498,100 @@ async function scenarioPlayer() {
   await playFromLink('demo tape link', url.pathname + url.hash, tape);
 }
 
+/** Mono 16-bit PCM WAV with a 44-byte header. */
+function wavBytes(samples, rate) {
+  const buf = Buffer.alloc(44 + samples.length * 2);
+  buf.write('RIFF', 0, 'ascii');
+  buf.writeUInt32LE(36 + samples.length * 2, 4);
+  buf.write('WAVEfmt ', 8, 'ascii');
+  buf.writeUInt32LE(16, 16);
+  buf.writeUInt16LE(1, 20);
+  buf.writeUInt16LE(1, 22);
+  buf.writeUInt32LE(rate, 24);
+  buf.writeUInt32LE(rate * 2, 28);
+  buf.writeUInt16LE(2, 32);
+  buf.writeUInt16LE(16, 34);
+  buf.write('data', 36, 'ascii');
+  buf.writeUInt32LE(samples.length * 2, 40);
+  samples.forEach((s, i) => buf.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(s * 32767))), 44 + i * 2));
+  return buf;
+}
+
+/**
+ * Task 6.3: the Side B Broadcaster. Mount at 360 px, tap an example (fills, does not start), ON AIR
+ * (pass counter, light on), QR size and decode, no horizontal scroll, Stop (light dark), then the
+ * broadcast audio itself (captured from the page's AudioBufferSourceNode.start) uploaded on /receive,
+ * where the message must develop in Single-line mode.
+ */
+async function scenarioBroadcast() {
+  console.log('-- broadcast page: 360 px, example, ON AIR, QR, Stop, then the audio on /receive');
+  await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 780, deviceScaleFactor: 1, mobile: true });
+  const capture = `(() => {
+    window.__passes = [];
+    const original = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (when) {
+      window.__passes.push({ when, rate: this.buffer.sampleRate, samples: this.buffer.getChannelData(0).slice(), length: this.buffer.length });
+      return original.apply(this, arguments);
+    };
+    return true;
+  })()`;
+  await open('/broadcast', capture);
+  const example = await evaluate(`window.__copy.examples.partySecret`);
+  check('h1 and message field present', await waitFor(`document.querySelectorAll('h1').length === 1 && document.querySelector('input[name="message"]')`, 5000));
+  check('ON AIR disabled while the field is empty', await evaluate(`${buttonState('window.__copy.broadcast.onAir')}.disabled`));
+  check('no horizontal scroll at 360 px', await evaluate(`document.documentElement.scrollWidth <= document.documentElement.clientWidth`), `${await evaluate(`innerWidth + ' px wide, scrollWidth ' + document.documentElement.scrollWidth`)}`);
+  await clickButton(JSON.stringify(example.label));
+  check('example fills the field', await evaluate(`document.querySelector('input[name="message"]').value === ${JSON.stringify(example.text)}`));
+  await sleep(300);
+  check('example does not start the broadcast', await evaluate(`document.querySelector('.gt-air-light').dataset.on === 'false' && window.__passes.length === 0`));
+
+  // QR: at least 200 px wide, decodes to the Receive URL.
+  check('QR canvas present', await waitFor(`document.querySelector('canvas.gt-qr')`, 5000));
+  const qr = await evaluate(`(() => { const c = document.querySelector('canvas.gt-qr'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height); return { w: c.width, h: c.height, cssW: c.getBoundingClientRect().width, data: Array.from(d.data) }; })()`);
+  check('QR at least 200 px wide at 360 px', qr.cssW >= 200, `${qr.cssW.toFixed(0)} px`);
+  const decoded = jsQR(Uint8ClampedArray.from(qr.data), qr.w, qr.h);
+  check('QR decodes to the Receive URL', decoded?.data === `${new URL(base).origin}/receive`, decoded ? decoded.data : 'not decodable');
+
+  const tapped = Date.now();
+  await realClick('window.__copy.broadcast.onAir');
+  check('light turns on', await waitFor(`document.querySelector('.gt-air-light').dataset.on === 'true'`, 15000), `${Date.now() - tapped} ms`);
+  check('pass counter shows at least 1', await waitFor(`(() => { const p = document.querySelector('.gt-broadcast-pass'); return !p.hidden && /^Played (once|\\d+ times)$/.test(p.textContent); })()`, 5000));
+  check('a pass was scheduled on the audio clock', await waitFor(`window.__passes.length >= 1`, 5000), `${await evaluate(`window.__passes.length`)} scheduled`);
+  check('screen-awake hint shown only when the API is missing', await evaluate(`document.querySelector('.gt-broadcast-notice:not([hidden])') === null || !('wakeLock' in navigator)`));
+  check('no horizontal scroll while on air', await evaluate(`document.documentElement.scrollWidth <= document.documentElement.clientWidth`));
+  const clocked = await waitFor(`/^Played \\d+ times$/.test(document.querySelector('.gt-broadcast-pass').textContent)`, 90000, 'pass counter to reach 2');
+  check('pass counter rises with the audio clock', clocked, await evaluate(`document.querySelector('.gt-broadcast-pass').textContent`));
+  const gap = await evaluate(`(() => { const w = window.__passes.map((p) => p.when); return w.length >= 2 ? { period: w[1] - w[0], seconds: window.__passes[0].length / window.__passes[0].rate } : null; })()`);
+  check('passes are 1 s apart on the clock', gap !== null && Math.abs(gap.period - gap.seconds - 1) < 0.01, gap ? `period ${gap.period.toFixed(3)} s, pass ${gap.seconds.toFixed(3)} s` : 'fewer than 2 passes');
+
+  // Int16 as base64: a 21 s pass as a JSON number list is too big for the DevTools socket.
+  const pass = await evaluate(`(() => { const p = window.__passes[0]; const i16 = new Int16Array(p.length); for (let k = 0; k < p.length; k++) i16[k] = Math.max(-32768, Math.min(32767, Math.round(p.samples[k] * 32767))); let bin = ''; const u8 = new Uint8Array(i16.buffer); for (let k = 0; k < u8.length; k += 8192) bin += String.fromCharCode(...u8.subarray(k, k + 8192)); return { rate: p.rate, base64: btoa(bin) }; })()`);
+  const stopMs = await evaluate(`(() => { const t = performance.now(); [...document.querySelectorAll('button')].find((b) => b.textContent === window.__copy.broadcast.stop).click(); return { dark: document.querySelector('.gt-air-light').dataset.on === 'false', ms: performance.now() - t }; })()`);
+  check('Stop turns the light dark within 200 ms', stopMs.dark && stopMs.ms < 200, `${stopMs.ms.toFixed(1)} ms`);
+  check('ON AIR is available again after Stop', await evaluate(`!${buttonState('window.__copy.broadcast.onAir')}.disabled`));
+  noConsoleErrors('no console errors (broadcast)');
+  await send('Emulation.clearDeviceMetricsOverride');
+
+  // The captured audio, as a file, on /receive.
+  const wavPath = join(profile, 'broadcast.wav');
+  const pcm = Buffer.from(pass.base64, 'base64');
+  const header = wavBytes(new Float32Array(0), pass.rate).subarray(0, 44);
+  header.writeUInt32LE(36 + pcm.length, 4);
+  header.writeUInt32LE(pcm.length, 40);
+  writeFileSync(wavPath, Buffer.concat([header, pcm]));
+  await open('/receive');
+  const started = Date.now();
+  await chooseFileInPage(wavPath);
+  if (fast) {
+    await waitButtonEnabledOrVisible('window.__copy.actions.skip', 15000);
+    await clickButton('window.__copy.actions.skip');
+  }
+  const done = await waitFor(`(() => { const dr = document.querySelector('.gt-dr'); const paper = document.querySelector('.gt-dr-paper'); return Boolean(dr && paper && paper.dataset.revealed === 'true' && dr.textContent.includes(${JSON.stringify(example.text)})); })()`, fast ? 30000 : 90000, 'broadcast message developed');
+  check('broadcast audio develops the message on /receive', done, `${((Date.now() - started) / 1000).toFixed(1)} s`);
+  check('shown as a single line, no J-card', await evaluate(`!document.querySelector('.gt-dr').textContent.includes(window.__copy.demoTape.title)`));
+  noConsoleErrors('no console errors (broadcast to receive)');
+}
+
 try {
   let target;
   for (let i = 0; i < 50 && !target; i++) {
@@ -540,6 +634,7 @@ try {
   if (routePath === '/receive') await scenarioReceive();
   if (routePath === '/compose') await scenarioCompose();
   if (routePath === '/play') await scenarioPlayer();
+  if (routePath === '/broadcast') await scenarioBroadcast();
 } catch (error) {
   check('script ran to the end', false, error instanceof Error ? error.message : String(error));
 } finally {

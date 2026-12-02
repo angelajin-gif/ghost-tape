@@ -9,7 +9,8 @@ import { getAudioPort } from '../appPort';
 import { EMPTY_DRAFT, type Draft } from '../composer/draft';
 import { createDraftStore, type StorageLike } from '../composer/draftStore';
 import { mountComposer, type ComposerHandle } from '../composer/composerView';
-import { draftFromPrefill, takePrefill } from '../composer/prefill';
+import { suggestBroadcast } from '../composer/broadcastSuggest';
+import { draftFromPrefill, setBroadcastSeed, takePrefill } from '../composer/prefill';
 import type { RecorderPort } from '../composer/recorder';
 import type { SendLinkEnv } from '../composer/sendOptions';
 import type { TimerApi } from '../composer/timer';
@@ -54,6 +55,12 @@ export function createComposePage(deps: ComposeDeps): RouteModule {
         initial,
         ...(deps.save === undefined ? {} : { save: deps.save }),
         ...(deps.sendLinkEnv === undefined ? {} : { sendLinkEnv: deps.sendLinkEnv }),
+        onBroadcast: (draft) => {
+          // In memory only [R26.5]; the draft stays in memoryDraft, so coming back keeps it [R26.6].
+          memoryDraft = draft;
+          setBroadcastSeed(suggestBroadcast(draft.letter, draft.title));
+          context?.navigate('/broadcast');
+        },
         onDraft: (draft) => {
           memoryDraft = draft;
         },

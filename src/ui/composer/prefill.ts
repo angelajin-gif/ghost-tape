@@ -19,6 +19,23 @@ export function draftFromPrefill(prefill: ReplyPrefill): Draft {
 /** Module-level hand-over between pages; never serialized and never sent anywhere (R16.2). */
 export const appState: { prefill: ReplyPrefill | undefined } = { prefill: undefined };
 
+/** "Make it a broadcast" hand-over (R26.5): in memory only, consumed once by the Broadcaster. */
+export interface BroadcastSeed {
+  readonly text: string;
+  readonly truncated: boolean;
+}
+export const broadcastState: { seed: BroadcastSeed | undefined } = { seed: undefined };
+
+export function setBroadcastSeed(seed: BroadcastSeed): void {
+  broadcastState.seed = seed;
+}
+
+export function takeBroadcastSeed(): BroadcastSeed | undefined {
+  const pending = broadcastState.seed;
+  broadcastState.seed = undefined;
+  return pending;
+}
+
 export function setPrefill(received: { readonly from: string; readonly to: string }): void {
   appState.prefill = replyPrefill(received);
 }
