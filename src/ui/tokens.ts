@@ -139,6 +139,8 @@ export const WARM_FULL_MS = 1100;
 export const SAFELIGHT_FLICKER_DIP = 0.4;
 export const FILE_CHUNK_SEC = 0.5;
 export const ENCODE_TIMEOUT_MS = 10_000;
+/** How long a download's object URL stays valid after the save was started. */
+export const REVOKE_DELAY_MS = 60_000;
 export const LINK_MAX_CHARS = 2000;
 export const PNG_W = 1080;
 export const PNG_H = 1350;

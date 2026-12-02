@@ -20,7 +20,10 @@
 // Route `/compose` runs scenario A's generic checks plus the Composer: labelled inputs, typing the
 // demo tape with real input events (Input.insertText), the live duration from the real encoder in
 // the worker, REC enabled, an emoji highlighted with REC disabled, and no draft in localStorage
-// until the consent checkbox is used (then deleted again on withdrawal).
+// until the consent checkbox is used (then deleted again on withdrawal). Then (task 5.4) a real
+// click on REC: the Cassette spins and later stops, "Download audio" shows seconds and MB, the saved
+// WAV blob is captured, checked (44-byte header, mono 16-bit, shown size equals real size) and
+// uploaded on /receive, where the same letter must develop (compose -> audio -> receive).
 // Other routes only get scenario A's generic checks (h1, nav, no console errors).
 //
 // Env: CHROME (browser binary), GT_URL (base URL, default http://localhost:5199), GT_CDP_PORT.
@@ -253,6 +256,86 @@ async function typeInto(name, text, replace = false) {
   await send('Input.insertText', { text });
 }
 
+/** A real mouse click (pressed and released at the element's centre), not element.click(). */
+async function realClick(label) {
+  const point = await evaluate(`(() => {
+    const b = [...document.querySelectorAll('button')].find((x) => x.textContent === ${label});
+    if (!b) return null;
+    b.scrollIntoView({ block: 'center' });
+    const r = b.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height };
+  })()`);
+  if (!point) throw new Error(`no button ${label}`);
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x, y: point.y });
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: point.x, y: point.y, button: 'left', clickCount: 1 });
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: point.x, y: point.y, button: 'left', clickCount: 1 });
+  return point;
+}
+
+/**
+ * Task 5.4, on the page that already holds the typed demo tape: REC with a real click spins the
+ * Cassette and later stops it; Download audio shows length and size, saves a WAV (the blob handed
+ * to the browser is captured), and that WAV is uploaded on /receive where the same letter develops.
+ */
+async function scenarioRecAndDownload(tape) {
+  console.log('-- compose page: REC, cassette, Download audio, then the WAV on /receive');
+  await send('Browser.setDownloadBehavior', { behavior: 'deny' }); // no stray files; the blob is captured in the page
+  await evaluate(`(() => {
+    window.__blobs = [];
+    const original = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = (blob) => { window.__blobs.push(blob); return original(blob); };
+    return true;
+  })()`);
+  check('sending options hidden before REC', await evaluate(`document.querySelector('.gt-send-options').hidden`));
+  const key = await realClick('window.__copy.rec.key');
+  check('REC key is at least 56 px in its smaller dimension', Math.min(key.w, key.h) >= 56, `${key.w} x ${key.h}`);
+  const spinStart = Date.now();
+  const spun = await waitFor(`document.querySelector('.gt-cassette').classList.contains('gt-cassette--spin')`, 1500, 'cassette spin class');
+  check('cassette spins after a real click', spun, `${Date.now() - spinStart} ms`);
+  check('"recording" text shown while it spins', await evaluate(`document.querySelector('.gt-rec-status').textContent === window.__copy.rec.recording`));
+  check('Download audio appears once generation succeeded', await waitFor(`(() => { const o = document.querySelector('.gt-send-options'); return !o.hidden && [...o.querySelectorAll('button')].some((b) => b.textContent === window.__copy.send.download && !b.disabled); })()`, 15000, 'Download audio'));
+  check('sending options container shown', await evaluate(`!document.querySelector('.gt-send-options').hidden && Boolean(document.querySelector('.gt-send-slot'))`));
+  const facts = await evaluate(`({ length: document.querySelector('.gt-file-length')?.textContent ?? '', size: document.querySelector('.gt-file-size')?.textContent ?? '' })`);
+  check('length in seconds and size in MB shown before the download', /^\d+\.\d s long$/.test(facts.length) && /^\d+\.\d MB$/.test(facts.size), `${facts.length}, ${facts.size}`);
+  // Playback may not exist in headless Chrome; either way the cassette must stop and "done" must show.
+  const stopped = await waitFor(`!document.querySelector('.gt-cassette').classList.contains('gt-cassette--spin')`, 40000, 'cassette to stop');
+  check('cassette stops later', stopped);
+  check('"done" text shown after it stops', await evaluate(`document.querySelector('.gt-rec-status').textContent === window.__copy.rec.done`));
+  check('content unchanged by REC', await evaluate(`document.querySelector('[name="title"]').value === ${JSON.stringify(tape.title)} && document.querySelector('[name="letter"]').value === ${JSON.stringify(tape.letter)}`));
+
+  await realClick('window.__copy.send.download');
+  check('the browser was handed one file', await waitFor(`window.__blobs.length === 1`, 5000, 'a saved blob'));
+  const info = await evaluate(`(async () => {
+    const blob = window.__blobs[0];
+    const data = await new Promise((resolve) => { const r = new FileReader(); r.onload = () => resolve(String(r.result).split(',')[1]); r.readAsDataURL(blob); });
+    return { type: blob.type, base64: data };
+  })()`);
+  const wav = Buffer.from(info.base64, 'base64');
+  const rate = wav.readUInt32LE(24);
+  check('file is a WAV with a 44-byte header and no extra chunks', wav.toString('ascii', 0, 4) === 'RIFF' && wav.toString('ascii', 36, 40) === 'data' && wav.readUInt32LE(40) === wav.length - 44, `${wav.length} bytes at ${rate} Hz`);
+  check('mono 16-bit PCM', wav.readUInt16LE(20) === 1 && wav.readUInt16LE(22) === 1 && wav.readUInt16LE(34) === 16);
+  check('blob type is audio/wav', info.type === 'audio/wav');
+  const seconds = ((wav.length - 44) / 2 / rate).toFixed(1);
+  const megabytes = (wav.length / 1_000_000).toFixed(1);
+  check('shown length and size equal the real file', facts.length === `${seconds} s long` && facts.size === `${megabytes} MB`, `${seconds} s, ${megabytes} MB`);
+  check('no download error shown', await evaluate(`document.querySelector('.gt-download-error').hidden`));
+
+  // The file this page just made, uploaded on /receive.
+  const wavPath = join(profile, 'composed.wav');
+  writeFileSync(wavPath, wav);
+  await open('/receive');
+  const started = Date.now();
+  await chooseFileInPage(wavPath);
+  if (fast) {
+    check('Skip offered while the composed file is paced', await waitButtonEnabledOrVisible('window.__copy.actions.skip', 15000));
+    await clickButton('window.__copy.actions.skip');
+  }
+  const done = await waitFor(developed, fast ? 30000 : 60000, 'developed letter from the composed WAV');
+  check(`composed WAV develops the same letter on /receive${fast ? ' (Skip)' : ' (paced)'}`, done, `${((Date.now() - started) / 1000).toFixed(1)} s`);
+  check('title and from are on the developed card', await evaluate(`(() => { const t = document.querySelector('.gt-dr').textContent; return t.includes(${JSON.stringify(tape.title)}) && t.includes(${JSON.stringify(tape.from)}); })()`));
+  noConsoleErrors('no console errors (compose to receive)');
+}
+
 async function scenarioCompose() {
   console.log('-- compose page: type a tape, duration, REC, unsupported character, no draft without consent');
   await open('/compose');
@@ -299,6 +382,7 @@ async function scenarioCompose() {
   check('withdrawing deletes it and confirms', (await evaluate(`localStorage.length === 0`)) && (await evaluate(`document.body.textContent.includes(window.__copy.compose.draftDeleted)`)));
   check('one horizontal-scroll check at 420 px: none', await evaluate(`document.documentElement.scrollWidth <= document.documentElement.clientWidth`));
   noConsoleErrors('no console errors (compose)');
+  await scenarioRecAndDownload(tape);
 }
 
 try {

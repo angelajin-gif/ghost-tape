@@ -195,9 +195,10 @@ export const send = {
   linkCopied: 'Link copied',
   clipboardFailed: 'The link could not be copied. Select it and copy it by hand.',
   share: 'Share',
-  download: 'Download the audio file',
-  fileLength: (seconds: number): string => `${seconds} s long`,
-  fileSize: (megabytes: number): string => `${megabytes} MB`,
+  download: 'Download audio',
+  // One decimal place, also for whole numbers (R25.5).
+  fileLength: (seconds: number): string => `${(Math.round(seconds * 10) / 10).toFixed(1)} s long`,
+  fileSize: (megabytes: number): string => `${(Math.round(megabytes * 10) / 10).toFixed(1)} MB`,
   linkTooLong: 'This tape is too long for a link. Send it as an audio file instead.',
   broadcastHandoff: 'Broadcast this message instead',
   onlyBeginningFits: 'Only the beginning of this message fits.',

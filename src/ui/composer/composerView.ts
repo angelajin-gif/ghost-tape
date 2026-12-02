@@ -5,13 +5,13 @@
 //
 // Accessibility (R32.6): every field is a real input or textarea with a <label>. The card art
 // (mirror elements, the cassette) is aria-hidden, so no value is read twice.
-import type { AudioPort } from '../audioPort';
 import type { Carrier } from '../carriers';
 import * as copy from '../copy';
 import { jcardLayout, type JCardSlot } from '../jcard/jcardLayout';
 import { createJCardView, type JCardFace } from '../jcard/jcardView';
 import { LIMITS } from '../../modem/tape';
-import { JCARD_CELL_MIN_PX, JCARD_COLS_MAX } from '../tokens';
+import { JCARD_CELL_MIN_PX, JCARD_COLS_MAX, REVOKE_DELAY_MS } from '../tokens';
+import { createDownloader, createRecorder, wavFacts, type RecordedTrack, type RecorderPort, type RecorderState } from './recorder';
 import { createCassetteView, type CassetteView } from './cassetteView';
 import { convertChars } from './convert';
 import type { Draft } from './draft';
@@ -22,10 +22,29 @@ import { fieldLabel } from './messages';
 import type { TimerApi } from './timer';
 import { validateDraft, type FieldMessage, type TextRange, type ValidationReport } from './validate';
 
+/** Saves a file through a temporary link, then frees the object URL. Throws when the browser cannot. */
+export function saveBlobInDocument(doc: Document, blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  try {
+    const link = doc.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.hidden = true;
+    doc.body.append(link);
+    link.click();
+    link.remove();
+  } finally {
+    // Revoked later: some browsers start the save after the click handler returns.
+    globalThis.setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS);
+  }
+}
+
 export interface ComposerOptions {
   readonly doc: Document;
   readonly host: HTMLElement;
-  readonly port: Pick<AudioPort, 'encode'>;
+  readonly port: RecorderPort;
+  /** Replaces the browser save for Download audio (tests). */
+  readonly save?: (blob: Blob, fileName: string) => void;
   readonly announce: (key: string, text: string) => void;
   readonly store: DraftStore;
   readonly initial: Draft;
@@ -41,6 +60,10 @@ export interface ComposerOptions {
 export interface ComposerHandle {
   getDraft(): Draft;
   readonly cassette: CassetteView;
+  /** Container for the sending options; shown as soon as generation succeeded. Task 5.5 fills `sendSlot`. */
+  readonly sendOptions: HTMLElement;
+  /** Empty slot inside `sendOptions`, above Download audio, for "Send a link" (task 5.5). */
+  readonly sendSlot: HTMLElement;
   /** Shows the "will not be saved" notice (the store calls back here when a write fails). */
   showDraftBlocked(): void;
   dispose(): void;
@@ -261,12 +284,31 @@ export function mountComposer(o: ComposerOptions): ComposerHandle {
   const recBtn = button(
     copy.rec.key,
     () => {
-      if (!recBtn.disabled) o.onRec?.(draft);
+      if (recBtn.disabled) return;
+      o.onRec?.(draft);
+      recorder.press(draft);
     },
     'gt-button',
     'gt-rec',
   );
   recBtn.setAttribute('aria-describedby', recMessages.id);
+  // "recording" and "done" as text, for reduced motion and for anyone who cannot see the Cassette (R21.6, R21.9).
+  const recStatus = el('p', 'gt-rec-status');
+  recStatus.hidden = true;
+  const recFailure = el('p', 'gt-msg', 'gt-msg-error', 'gt-rec-failure');
+  recFailure.hidden = true;
+
+  // Sending options (R21.4): the container and the slot for task 5.5, then Download audio (R25).
+  const sendOptions = el('section', 'gt-send-options');
+  sendOptions.hidden = true;
+  const sendHeading = el('h2', 'gt-send-heading');
+  sendHeading.textContent = copy.send.heading;
+  const sendSlot = el('div', 'gt-send-slot');
+  const fileFacts = el('p', 'gt-file-facts');
+  const downloadError = el('p', 'gt-msg', 'gt-msg-error', 'gt-download-error');
+  downloadError.hidden = true;
+  const downloadBtn = button(copy.send.download, () => void runDownload(), 'gt-button', 'gt-download');
+  sendOptions.append(sendHeading, sendSlot, fileFacts, downloadBtn, downloadError);
 
   const main = el('div', 'gt-compose-main');
   main.append(card.element, frontActions, flipBtn);
@@ -275,7 +317,7 @@ export function mountComposer(o: ComposerOptions): ComposerHandle {
   const draftBox = el('div', 'gt-compose-draft');
   draftBox.append(consentLabel, draftStatus);
   const recBox = el('div', 'gt-compose-rec');
-  recBox.append(recBtn, recMessages);
+  recBox.append(recBtn, recMessages, recStatus, recFailure, sendOptions);
   const view = el('div', 'gt-compose-view');
   view.append(main, side, draftBox, recBox);
   o.host.replaceChildren(view);
@@ -381,12 +423,70 @@ export function mountComposer(o: ComposerOptions): ComposerHandle {
     }
   };
 
+  // ---- REC and Download audio (R21, R25) ----
+  const downloader = createDownloader({ port: o.port, save: o.save ?? ((blob, name) => saveBlobInDocument(doc, blob, name)) });
+  let shownTrack: RecordedTrack | undefined;
+  let shownStatus = '';
+  let downloading = false;
+
+  function renderRecorder(s: RecorderState): void {
+    if (disposed) return;
+    const busy = s.phase === 'generating' || s.phase === 'playing';
+    // The class toggles a CSS transform; its duration token is 0 under reduced motion (static Cassette).
+    cassette.setSpinning(busy);
+    recBtn.setAttribute('aria-busy', String(s.phase === 'generating'));
+    const status = busy ? copy.rec.recording : s.phase === 'done' ? copy.rec.done : '';
+    recStatus.hidden = status === '';
+    recStatus.textContent = status;
+    if (status !== shownStatus) {
+      shownStatus = status;
+      if (status !== '') o.announce(eventKey('rec-status'), status);
+    }
+    recFailure.hidden = s.message === undefined;
+    recFailure.textContent = s.message ?? '';
+    if (s.message !== undefined) o.announce(eventKey('rec-failure'), s.message);
+    if (s.track !== shownTrack) {
+      shownTrack = s.track;
+      downloader.reset();
+      downloadError.hidden = true;
+      if (s.track) {
+        const facts = wavFacts(s.track.samples.length, s.track.sampleRate);
+        const length = el('span', 'gt-file-length');
+        length.textContent = copy.send.fileLength(facts.seconds);
+        const size = el('span', 'gt-file-size');
+        size.textContent = copy.send.fileSize(facts.megabytes);
+        fileFacts.replaceChildren(length, size);
+      } else {
+        fileFacts.replaceChildren();
+      }
+    }
+    // Shown as soon as generation succeeded, without waiting for playback to end (R21.4).
+    sendOptions.hidden = s.track === undefined;
+  }
+
+  async function runDownload(): Promise<void> {
+    const track = recorder.state.track;
+    if (!track || downloading || disposed) return;
+    downloading = true;
+    downloadBtn.setAttribute('aria-busy', 'true');
+    const result = await downloader.download(track);
+    downloading = false;
+    downloadBtn.removeAttribute('aria-busy');
+    if (disposed) return;
+    downloadError.hidden = result.ok;
+    downloadError.textContent = result.ok ? '' : copy.errors.downloadFailed;
+    if (!result.ok) o.announce(eventKey('download-failure'), copy.errors.downloadFailed);
+  }
+
+  const recorder = createRecorder({ port: o.port, onChange: renderRecorder });
+
   function changed(fromSender: boolean): void {
     if (disposed) return;
     renderLayout();
     renderReport();
     duration.update(draft, report.canRecord);
     if (fromSender) {
+      recorder.invalidate();
       o.store.save(draft);
       o.onDraft?.(draft);
     }
@@ -438,6 +538,8 @@ export function mountComposer(o: ComposerOptions): ComposerHandle {
   return {
     getDraft: () => draft,
     cassette,
+    sendOptions,
+    sendSlot,
     showDraftBlocked() {
       if (disposed) return;
       consentBox.checked = false;
@@ -447,6 +549,7 @@ export function mountComposer(o: ComposerOptions): ComposerHandle {
       if (disposed) return;
       o.store.flush();
       disposed = true;
+      recorder.dispose();
       duration.dispose();
     },
   };

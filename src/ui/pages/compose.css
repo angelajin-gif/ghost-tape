@@ -159,6 +159,7 @@
 }
 .gt-compose-view .gt-rec {
   min-block-size: var(--rec-min);
+  min-inline-size: var(--rec-min);
   align-self: flex-start;
   color: var(--cs-card);
   background: var(--cs-accent);
@@ -215,7 +216,8 @@
   transform-box: fill-box;
   transform-origin: center;
 }
-/* Hook for the recording state (task 5.4). The spin token is 0 ms under reduced motion. */
+/* Recording state: the reels turn while the track is made and played. The spin token is 0 ms
+   under reduced motion, which leaves a static Cassette beside the "recording" text. */
 .gt-cassette--spin .gt-cassette-reel {
   animation: gt-cassette-turn var(--dur-spin) linear infinite;
 }
@@ -223,4 +225,37 @@
   to {
     transform: rotate(360deg);
   }
+}
+
+/* REC status and the sending options (R21, R25) */
+.gt-rec-status {
+  color: var(--cs-rule);
+}
+.gt-send-options {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding-block-start: var(--sp-3);
+  border-block-start: var(--hairline) solid var(--cs-rule);
+}
+.gt-send-options[hidden] {
+  display: none;
+}
+.gt-send-heading {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+.gt-send-slot:empty {
+  display: none;
+}
+.gt-file-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-3);
+  color: var(--cs-rule);
+}
+.gt-compose-view .gt-download {
+  min-block-size: var(--tap-min);
 }

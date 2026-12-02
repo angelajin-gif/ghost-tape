@@ -186,13 +186,13 @@ The developer cut scope to fit the Dec 4, 5 pm ET deadline.
     - Done: unit tests for the new pure logic only pass; the composer flows pass against `FakeAudioPort`; copy scan stays clean; headless check that the page mounts and the demo decodes; quick axe check of the page has no serious violations.
     - _Requirements: 14.3, 16.1 to 16.5, 18.1 to 18.3, 18.5 to 18.13, 19.11 to 19.13, 20.2, 20.5, 20.6, 32.6, 34.6, 34.7; Property 28_
 
-  - [-] 5.4 (Nov 27) REC key, generation and Download audio
+  - [x] 5.4 (Nov 27) REC key, generation and Download audio
     - `composer/recorder.ts`: one `encode` call per press through the port with the `link` Carrier profile and the context rate (48000 when the rate is neither 44100 nor 48000), presses ignored while generating, cassette spin within 500 ms (CSS transform), playback from the start within 500 ms, cassette stop within 200 ms, failure through `messageForReason`, content unchanged, static cassette with "recording" and "done" under reduced motion, 56 px key operable with Enter and Space. `composer/fileName.ts` (`wavFileName`), Download audio (`encodeWav`, re-encode only if the `file` profile differs, length in seconds and size in MB shown before the download, 44-byte header, retry after failure without regenerating).
     - Tests: unit tests for the new pure logic only (`wavFileName`); jsdom tests: `encode` called once per press, second press ignored, failure keeps the text.
     - Done: unit tests for the new pure logic only pass; REC and download flows pass with the fake port; the downloaded WAV decodes with the real decoder to the original tape in a test.
     - _Requirements: 21.1 to 21.9, 25.1 to 25.7, 27.3; Property 23_
 
-  - [ ] 5.5 (Nov 27) Send a link: copy, share, too-long and clipboard failure
+  - [-] 5.5 (Nov 27) Send a link: copy, share, too-long and clipboard failure
     - `composer/sendOptions.ts`: "Send a link" through `buildTapeLink` with the page origin, "Copy link" with confirmation within 500 ms through the polite region, selectable link text and message on clipboard failure, "Share" only where `navigator.share` exists, too-long link message that points to "Download audio" and keeps track and audio, options shown as soon as generation succeeds.
     - Done: jsdom tests with a fake clipboard (success, failure, share present and absent) and a long injected origin pass.
     - _Requirements: 21.4, 22.1, 22.4 to 22.8_

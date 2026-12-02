@@ -224,6 +224,18 @@
         "executionId": "ccdb8bf5-bdad-49c9-b791-cc37a54a3d76",
         "chatSessionId": "sess_d4cf91ac-be42-43a5-b284-b3f6f076806b",
         "timestamp": 1796231792370
+      },
+      {
+        "executionId": "ccdb8bf5-bdad-49c9-b791-cc37a54a3d76",
+        "chatSessionId": "sess_d4cf91ac-be42-43a5-b284-b3f6f076806b",
+        "timestamp": 1796232358116
+      }
+    ],
+    "5.5 (Nov 27) Send a link: copy, share, too-long and clipboard failure": [
+      {
+        "executionId": "ccdb8bf5-bdad-49c9-b791-cc37a54a3d76",
+        "chatSessionId": "sess_d4cf91ac-be42-43a5-b284-b3f6f076806b",
+        "timestamp": 1796232759290
       }
     ]
   }
