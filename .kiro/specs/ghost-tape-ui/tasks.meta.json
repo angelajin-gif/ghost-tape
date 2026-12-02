@@ -242,6 +242,25 @@
         "chatSessionId": "sess_d4cf91ac-be42-43a5-b284-b3f6f076806b",
         "timestamp": 1796233002536
       }
+    ],
+    "6.1 (Nov 28) QR generator and view": [
+      {
+        "executionId": "a0b75bb3-339a-4172-b5b0-1e07e3985eb9",
+        "chatSessionId": "sess_d4cf91ac-be42-43a5-b284-b3f6f076806b",
+        "timestamp": 1796233842654
+      },
+      {
+        "executionId": "a0b75bb3-339a-4172-b5b0-1e07e3985eb9",
+        "chatSessionId": "sess_d4cf91ac-be42-43a5-b284-b3f6f076806b",
+        "timestamp": 1796234124551
+      }
+    ],
+    "6.2 (Nov 28) Tape-player page": [
+      {
+        "executionId": "a0b75bb3-339a-4172-b5b0-1e07e3985eb9",
+        "chatSessionId": "sess_d4cf91ac-be42-43a5-b284-b3f6f076806b",
+        "timestamp": 1796235136703
+      }
     ]
   }
 }

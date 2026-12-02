@@ -1,7 +1,7 @@
 // P29: the demo tape and the shipped demo audio.
 // Validates: Requirements 2.1 to 2.7, 38.6
 // copyScan.test.ts already checks the placeholder content, serializePayload and a 15.0 s cap at
-// standard. This file adds: the cap through the Carrier table (and the expected 13.9 s), and the
+// standard. This file adds: the cap through the Carrier table (and the expected 13.7 s), and the
 // shipped WAV, which must decode to the demo tape field by field.
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -51,13 +51,13 @@ describe('demo tape length through the Carrier table (R2.2, R27.3)', () => {
     expect(carrierProfile('demo')).toBe('standard');
   });
 
-  it.each([44100, 48000])('serializes and encodes to at most 15.0 s (about 13.9 s) at %i Hz', (sampleRate) => {
+  it.each([44100, 48000])('serializes and encodes to at most 15.0 s (about 13.7 s) at %i Hz', (sampleRate) => {
     expect(serializePayload(demoPayload).ok).toBe(true);
     const r = encodePayload(demoPayload, { profile: carrierProfile('demo'), sampleRate });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.value.durationSec).toBeLessThanOrEqual(15.0);
-    expect(r.value.durationSec).toBeCloseTo(13.9, 1);
+    expect(r.value.durationSec).toBeCloseTo(13.7, 1);
   });
 });
 

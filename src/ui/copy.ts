@@ -41,9 +41,9 @@ export const receive = {
 
 export const home = {
   heading: 'Ghost Tape',
-  intro: 'Play a ghost track out loud. Hold up a second device. Watch the letter develop like a photograph.',
-  demoPrompt: 'Try the demo tape',
-  callToAction: 'Now send a tape to someone.',
+  intro: 'Somewhere in this static, someone left you a letter. Play it out loud and watch it develop.',
+  demoPrompt: 'Play the tape from the other side',
+  callToAction: 'Now leave a ghost for someone.',
   callToActionLink: 'Make a tape',
 } as const;
 
@@ -54,7 +54,7 @@ export const demoTape = {
   to: 'You',
   date: '2026-10-31',
   tracks: ['Static Lullaby', 'Hiss and Hum'],
-  letter: 'Tapes remember what we forget. This one kept a voice for you.',
+  letter: 'If you can read this, the static carried my voice to you.',
 } as const;
 
 export const permission = {
@@ -96,15 +96,15 @@ export const darkroom = {
 } as const;
 
 export const notices = {
-  stillFaint: 'The ghost is still faint. Play it again to bring it closer.',
-  headerInvalid: 'That sound was not a Ghost Tape',
+  stillFaint: 'The ghost is still faint. Play it once more and it will come closer.',
+  headerInvalid: 'That was only static. Play the tape from the start.',
   alignmentFailed: 'The sound slipped out of step. Hold the devices still and play it again.',
   signalLost: 'The sound faded before the end. Move closer and play it again.',
-  alreadyReceived: 'You already have this tape',
+  alreadyReceived: 'This ghost has already reached you.',
   noGhostTrack: 'No ghost track found in that file',
   fileUnreadable: 'That file could not be read as audio',
   demoFileUnreadable: 'The demo file could not be read',
-  noSignal: 'No sound heard yet. Move the devices closer together.',
+  noSignal: 'The room is quiet. Bring the devices closer.',
   signalLostIndicator: 'Signal lost',
 } as const;
 
@@ -232,9 +232,14 @@ export const broadcast = {
 } as const;
 
 /** The three Side B examples (R29). Labels are the button text; texts are what gets encoded. */
+export const qr = {
+  /** Accessible name of the QR canvas. */
+  label: 'QR code that opens Ghost Tape on another device',
+} as const;
+
 export const examples = {
   partySecret: { label: 'party secret', text: 'Happy birthday — look under your pillow.' },
-  exhibitionLabel: { label: 'exhibition label', text: 'Placeholder label: this piece listens back.' },
+  exhibitionLabel: { label: 'exhibition label', text: 'Untitled (Static), 2026. Mixed media: speaker, air, and the room you are standing in.' },
   publicNotice: { label: 'public notice', text: 'Shelter open at Sayles Hall. Water and blankets until 10 pm.' },
 } as const;
 

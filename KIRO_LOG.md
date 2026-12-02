@@ -315,3 +315,15 @@ What I did: Asked Kiro to execute task 5.5 under the Nov 26 scope cut. The link 
 What changed / what I learned: New composer/sendOptions.ts (Send a link, Copy link, Share only if `navigator.share` exists, selectable link text, failure and too-long messages) wired into `sendSlot`; `sendLinkEnv` injects origin, clipboard and share. Copy: added `send.sendLink`, `copyLink` is "Copy link", `linkTooLong` now names "Download audio".
 Tests: sendOptions jsdom (7) pass; `tests/unit/ui tests/properties/ui` 33 files, 397 tests; `npm test` 61 files, 827 passed, 1 skipped; typecheck clean. Smoke (vite 5199, `--fast`): `/compose` 56 of 56 (link `http://localhost:5199/play#1...`, 192 chars, fragment decodes to the typed tape, Copy link confirmed, clipboard held the link), `/` 27 of 27, `/receive` 17 of 17. Task not ticked.
 Screenshot: TODO
+
+### 2026-11-27 - ghost-tape-ui: developer's final copy for 9 strings
+Feature: spec, steering (copy scan)
+What I did: The developer supplied final copy for home (intro, demoPrompt, callToAction), demoTape.letter, notices (stillFaint, headerInvalid, noSignal, alreadyReceived) and examples.exhibitionLabel.text. Kiro set them in copy.ts, ran `npm run demo:ui` and updated hard-coded assertions.
+What changed / what I learned: New demo is 13.70 s at 48000 Hz (was about 13.9 s); copyScan and demo tests updated to the new letter and 13.7 s. `ui-smoke.mjs` already reads the letter from copy.ts. Typecheck clean; `vitest run tests/unit/ui tests/properties/ui` 397 passed after the two assertion updates.
+Screenshot: TODO
+
+### 2026-11-27 - ghost-tape-ui task 6.1: QR generator and view
+Feature: spec, steering (copy scan, style scan)
+What I did: Asked Kiro to execute task 6.1 under the Nov 26 scope cut. New `qr.ts` (`encodeQr`, byte mode, level M, versions 1 to 6, parity from `rsEncode`, eight masks scored, `{ ok: false }` for empty or over 100) and `qrView.ts` (`modulePx`, `mountQr`: whole-pixel modules, quiet zone 4, URL text on failure). QR colours and limits are named constants in tokens.ts; one label in copy.ts.
+What changed / what I learned: `qr.test.ts` (plain unit test, 25 cases): jsqr decodes lengths 1 to 100 in every version, 20 URLs, the 0/100/101 cases, smallest version, module size at 328 px; a jsdom canvas stub is decoded back by jsqr. Gzipped (rolldown minified, tokens and copy external): own code about 2.0 KB (qr 1.6 + view 0.6), with reedSolomon about 2.3 KB. Typecheck clean; `tests/unit/ui tests/properties/ui` 34 files, 422 tests. Real-browser check comes with 6.2/6.3. `receive.test.ts` "flushes once" failed in 2 of 4 full runs (passes alone and in the other full runs). Task not ticked.
+Screenshot: TODO

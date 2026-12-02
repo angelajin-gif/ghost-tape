@@ -198,13 +198,13 @@ The developer cut scope to fit the Dec 4, 5 pm ET deadline.
     - _Requirements: 21.4, 22.1, 22.4 to 22.8_
 
 - [ ] 6. Nov 28: QR, Tape-player, Side B, service worker
-  - [ ] 6.1 (Nov 28) QR generator and view
+  - [x] 6.1 (Nov 28) QR generator and view
     - `src/ui/qr.ts` (`encodeQr`, byte mode, level M, versions 1 to 6, RS parity from `rsEncode` in `src/modem/reedSolomon.ts`, eight masks scored, format bits; failure result for empty or over 100 characters, never throws) and `qrView.ts` (canvas, whole-pixel modules from `modulePx = min(10, floor(width / (N + 8)))`, quiet zone 4, black on white, URL shown as text on failure). Both in the `qr` lazy chunk.
     - `tests/unit/ui/qr.test.ts` (unit test, not a property suite): `jsqr` round trip over fixed URLs (lengths including 14, 26, 42, 62, 84, 100), the 100, 101 and 0 length cases, smallest version chosen, module size at least 6 px and symbol at least 200 px at 328 px width.
     - Done: unit tests for the new pure logic only pass; the 36-character Receive URL is version 3.
     - _Requirements: 24.1 to 24.9; Property 19_
 
-  - [ ] 6.2 (Nov 28) Tape-player page
+  - [-] 6.2 (Nov 28) Tape-player page
     - `pages/player.ts` (lazy chunk): decode the fragment, validate with `deserializePayload`, `history.replaceState` to drop the fragment, closed envelope with title and from only (letter and tracks not in the DOM), encode through the port with the `link` profile and the 10 s timeout, "Play the tape" and "Open it here" disabled until ready, "damaged or incomplete" state with a Receive link and no play controls, "could not be prepared" state, QR of the Receive URL with the copy line, "Open it here" runs the demo-loop controller from 3.4 in the Darkroom and shows the payload only after `complete`.
     - jsdom tests: valid link, bad links (empty, unknown version, bad characters, truncated), encode failure and timeout, reload after `replaceState`.
     - Done: unit tests for the new pure logic only pass; flows pass with the fake port; the sealed envelope shows no letter text before `complete`; headless check that the page mounts and the demo decodes; quick axe check of the page has no serious violations.

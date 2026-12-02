@@ -232,7 +232,7 @@ describe('demo tape and examples (R2.3, R2.5, R29.6, R38.6)', () => {
       to: 'You',
       date: '2026-10-31',
       tracks: ['Static Lullaby', 'Hiss and Hum'],
-      letter: 'Tapes remember what we forget. This one kept a voice for you.',
+      letter: 'If you can read this, the static carried my voice to you.',
     });
   });
 
