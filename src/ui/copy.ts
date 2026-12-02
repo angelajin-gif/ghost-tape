@@ -191,7 +191,8 @@ export const validation = {
 export const send = {
   heading: 'Your tape is ready',
   linkLabel: 'Tape link',
-  copyLink: 'Copy the link',
+  sendLink: 'Send a link',
+  copyLink: 'Copy link',
   linkCopied: 'Link copied',
   clipboardFailed: 'The link could not be copied. Select it and copy it by hand.',
   share: 'Share',
@@ -199,7 +200,7 @@ export const send = {
   // One decimal place, also for whole numbers (R25.5).
   fileLength: (seconds: number): string => `${(Math.round(seconds * 10) / 10).toFixed(1)} s long`,
   fileSize: (megabytes: number): string => `${(Math.round(megabytes * 10) / 10).toFixed(1)} MB`,
-  linkTooLong: 'This tape is too long for a link. Send it as an audio file instead.',
+  linkTooLong: 'This tape is too long for a link. Use Download audio and send the audio file instead.',
   broadcastHandoff: 'Broadcast this message instead',
   onlyBeginningFits: 'Only the beginning of this message fits.',
   scanToOpen: 'Scan to open the tape player',

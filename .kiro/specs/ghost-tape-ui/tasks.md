@@ -192,7 +192,7 @@ The developer cut scope to fit the Dec 4, 5 pm ET deadline.
     - Done: unit tests for the new pure logic only pass; REC and download flows pass with the fake port; the downloaded WAV decodes with the real decoder to the original tape in a test.
     - _Requirements: 21.1 to 21.9, 25.1 to 25.7, 27.3; Property 23_
 
-  - [-] 5.5 (Nov 27) Send a link: copy, share, too-long and clipboard failure
+  - [x] 5.5 (Nov 27) Send a link: copy, share, too-long and clipboard failure
     - `composer/sendOptions.ts`: "Send a link" through `buildTapeLink` with the page origin, "Copy link" with confirmation within 500 ms through the polite region, selectable link text and message on clipboard failure, "Share" only where `navigator.share` exists, too-long link message that points to "Download audio" and keeps track and audio, options shown as soon as generation succeeds.
     - Done: jsdom tests with a fake clipboard (success, failure, share present and absent) and a long injected origin pass.
     - _Requirements: 21.4, 22.1, 22.4 to 22.8_

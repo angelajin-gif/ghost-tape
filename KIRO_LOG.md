@@ -309,3 +309,9 @@ What I did: Asked Kiro to execute task 5.4 under the Nov 26 scope cut. REC is on
 What changed / what I learned: New composer/recorder.ts (state machine, `wavFacts`, downloader) and fileName.ts; composerView got the REC wiring, `sendOptions` and an empty `sendSlot` for 5.5, and Download audio; copy `send.download` is now "Download audio" and file length/size always show one decimal. Tests: fileName (5) and recorder jsdom (9) pass; `vitest run tests/unit/ui tests/properties/ui` 32 files, 390 tests; typecheck clean.
 Smoke (vite on 5199, `--fast`): `/compose` 45 of 45 with a real click on REC (spin class in 2 ms, stops later, 13.2 s and 1.3 MB shown, captured WAV 1269644 bytes with 44-byte header, uploaded on `/receive` and the same letter developed in 1.6 s); `/` 27 of 27; `/receive` 17 of 17. Task not ticked.
 Screenshot: TODO
+### 2026-11-27 - ghost-tape-ui task 5.5: Send a link, Copy link, Share, too-long message
+Feature: spec, steering (copy scan, style scan)
+What I did: Asked Kiro to execute task 5.5 under the Nov 26 scope cut. The link is built with `buildTapeLink` from the recorded draft (`track.draft`), so it matches the audio; edits remove it with the track.
+What changed / what I learned: New composer/sendOptions.ts (Send a link, Copy link, Share only if `navigator.share` exists, selectable link text, failure and too-long messages) wired into `sendSlot`; `sendLinkEnv` injects origin, clipboard and share. Copy: added `send.sendLink`, `copyLink` is "Copy link", `linkTooLong` now names "Download audio".
+Tests: sendOptions jsdom (7) pass; `tests/unit/ui tests/properties/ui` 33 files, 397 tests; `npm test` 61 files, 827 passed, 1 skipped; typecheck clean. Smoke (vite 5199, `--fast`): `/compose` 56 of 56 (link `http://localhost:5199/play#1...`, 192 chars, fragment decodes to the typed tape, Copy link confirmed, clipboard held the link), `/` 27 of 27, `/receive` 17 of 17. Task not ticked.
+Screenshot: TODO

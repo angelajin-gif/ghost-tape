@@ -19,6 +19,7 @@ import type { DraftStore } from './draftStore';
 import { layoutHintFromDraft } from './layoutFromDraft';
 import { createLiveDuration, type LiveDurationState } from './liveDuration';
 import { fieldLabel } from './messages';
+import { browserSendLinkEnv, createSendLink, type SendLinkEnv } from './sendOptions';
 import type { TimerApi } from './timer';
 import { validateDraft, type FieldMessage, type TextRange, type ValidationReport } from './validate';
 
@@ -55,12 +56,14 @@ export interface ComposerOptions {
   readonly carrier?: Carrier;
   readonly timer?: TimerApi;
   readonly debounceMs?: number;
+  /** Origin, clipboard and share for "Send a link"; the browser's own when omitted (tests inject fakes). */
+  readonly sendLinkEnv?: SendLinkEnv;
 }
 
 export interface ComposerHandle {
   getDraft(): Draft;
   readonly cassette: CassetteView;
-  /** Container for the sending options; shown as soon as generation succeeded. Task 5.5 fills `sendSlot`. */
+  /** Container for the sending options; shown as soon as generation succeeded. `sendSlot` holds "Send a link". */
   readonly sendOptions: HTMLElement;
   /** Empty slot inside `sendOptions`, above Download audio, for "Send a link" (task 5.5). */
   readonly sendSlot: HTMLElement;
@@ -425,6 +428,12 @@ export function mountComposer(o: ComposerOptions): ComposerHandle {
 
   // ---- REC and Download audio (R21, R25) ----
   const downloader = createDownloader({ port: o.port, save: o.save ?? ((blob, name) => saveBlobInDocument(doc, blob, name)) });
+  const sendLink = createSendLink({
+    doc,
+    slot: sendSlot,
+    env: o.sendLinkEnv ?? browserSendLinkEnv(doc),
+    announce: (text) => o.announce(eventKey('send-link'), text),
+  });
   let shownTrack: RecordedTrack | undefined;
   let shownStatus = '';
   let downloading = false;
@@ -449,6 +458,7 @@ export function mountComposer(o: ComposerOptions): ComposerHandle {
       shownTrack = s.track;
       downloader.reset();
       downloadError.hidden = true;
+      sendLink.show(s.track?.draft);
       if (s.track) {
         const facts = wavFacts(s.track.samples.length, s.track.sampleRate);
         const length = el('span', 'gt-file-length');
@@ -549,6 +559,7 @@ export function mountComposer(o: ComposerOptions): ComposerHandle {
       if (disposed) return;
       o.store.flush();
       disposed = true;
+      sendLink.dispose();
       recorder.dispose();
       duration.dispose();
     },

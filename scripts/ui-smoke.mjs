@@ -320,6 +320,8 @@ async function scenarioRecAndDownload(tape) {
   check('shown length and size equal the real file', facts.length === `${seconds} s long` && facts.size === `${megabytes} MB`, `${seconds} s, ${megabytes} MB`);
   check('no download error shown', await evaluate(`document.querySelector('.gt-download-error').hidden`));
 
+  await scenarioSendLink(tape);
+
   // The file this page just made, uploaded on /receive.
   const wavPath = join(profile, 'composed.wav');
   writeFileSync(wavPath, wav);
@@ -334,6 +336,43 @@ async function scenarioRecAndDownload(tape) {
   check(`composed WAV develops the same letter on /receive${fast ? ' (Skip)' : ' (paced)'}`, done, `${((Date.now() - started) / 1000).toFixed(1)} s`);
   check('title and from are on the developed card', await evaluate(`(() => { const t = document.querySelector('.gt-dr').textContent; return t.includes(${JSON.stringify(tape.title)}) && t.includes(${JSON.stringify(tape.from)}); })()`));
   noConsoleErrors('no console errors (compose to receive)');
+}
+
+/**
+ * Task 5.5, after REC on the same page: "Send a link" shows a Tape link of the page origin,
+ * `/play#1...`, as selectable text; its fragment decodes (with the page's own decodeFragment) to the
+ * typed tape; "Copy link" ends in the confirmation or, if the browser refuses, the failure message.
+ */
+async function scenarioSendLink(tape) {
+  console.log('-- compose page: Send a link, selectable text, fragment decodes, Copy link');
+  const origin = new URL(base).origin;
+  await send('Browser.grantPermissions', { origin, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] });
+  check('Send a link offered once generation succeeded', await waitButtonEnabled('window.__copy.send.sendLink', 5000));
+  check('link not shown before the choice', await evaluate(`document.querySelector('.gt-link-text')?.hidden !== false`));
+  await realClick('window.__copy.send.sendLink');
+  const link = await evaluate(`(() => { const t = document.querySelector('.gt-link-text'); return t && !t.hidden ? t.textContent : ''; })()`);
+  check('link starts with page origin + /play#1', link.startsWith(`${origin}/play#1`), link.slice(0, 40));
+  check('link is under 2000 characters', link.length > 0 && link.length < 2000, `${link.length}`);
+  check('link text is selectable', await evaluate(`getComputedStyle(document.querySelector('.gt-link-text')).userSelect !== 'none'`));
+  const decoded = await evaluate(`import('/src/ui/fragment.ts').then((m) => m.decodeFragment(new URL(${JSON.stringify(link)}).hash))`);
+  check(
+    'fragment decodes to the typed tape',
+    decoded?.ok === true && decoded.value.title === tape.title && decoded.value.from === tape.from && decoded.value.to === tape.to && decoded.value.letter === tape.letter && decoded.value.tracks[0] === tape.track,
+  );
+  check('Share offered exactly when navigator.share exists', await evaluate(`[...document.querySelectorAll('button')].some((b) => b.textContent === window.__copy.send.share) === (typeof navigator.share === 'function')`));
+  await realClick('window.__copy.send.copyLink');
+  const outcome = await waitFor(`!document.querySelector('.gt-link-confirmation').hidden || !document.querySelector('.gt-link-failure').hidden`, 3000, 'copy outcome');
+  const copied = await evaluate(`!document.querySelector('.gt-link-confirmation').hidden`);
+  const failed = await evaluate(`!document.querySelector('.gt-link-failure').hidden`);
+  check('Copy link ends in a confirmation or a handled failure', outcome && copied !== failed, copied ? 'copied' : 'clipboard refused');
+  if (copied) {
+    check('confirmation text', await evaluate(`document.querySelector('.gt-link-confirmation').textContent === window.__copy.send.linkCopied`));
+    const clip = await evaluate(`navigator.clipboard.readText().catch(() => null)`);
+    check('clipboard holds the link', clip === null || clip === link, clip === null ? 'read not permitted' : '');
+  } else {
+    check('failure message shown with the link still visible', await evaluate(`document.querySelector('.gt-link-failure').textContent === window.__copy.send.clipboardFailed && !document.querySelector('.gt-link-text').hidden`));
+  }
+  noConsoleErrors('no console errors (send a link)');
 }
 
 async function scenarioCompose() {

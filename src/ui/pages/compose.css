@@ -250,6 +250,25 @@
 .gt-send-slot:empty {
   display: none;
 }
+.gt-send-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  max-inline-size: 100%;
+}
+.gt-send-slot .gt-button {
+  min-block-size: var(--tap-min);
+}
+.gt-link-label {
+  margin: 0;
+}
+.gt-link-text {
+  margin: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
 .gt-file-facts {
   display: flex;
   flex-wrap: wrap;
