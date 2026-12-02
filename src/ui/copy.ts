@@ -146,6 +146,13 @@ export const compose = {
   saveDraft: 'Keep a draft on this device',
   draftDeleted: 'The draft was deleted.',
   deleteDraft: 'Delete the draft',
+  remove: 'Remove',
+  flipToBack: 'Flip to the letter',
+  flipToFront: 'Flip to the front',
+  maxTracks: 'That is the most a tape can hold: 10 tracks.',
+  tapeLength: (seconds: number): string => `This tape is ${seconds} ${seconds === 1 ? 'second' : 'seconds'} long`,
+  tapeLengthOutdated: (seconds: number): string => `This tape was ${seconds} ${seconds === 1 ? 'second' : 'seconds'} long (out of date)`,
+  draftNotSaved: 'This draft will not be saved after you close the page.',
 } as const;
 
 export const cassette = {

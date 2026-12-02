@@ -9,6 +9,7 @@ import { createDecoder, encodePayload } from '../../../src/modem';
 import type { DecoderEvent, Payload } from '../../../src/modem/types';
 import type { FeedSession, ListenResult, ListenSession } from '../../../src/ui/audioPort';
 import * as copy from '../../../src/ui/copy';
+import { takePrefill } from '../../../src/ui/composer/prefill';
 import { createHomePage, type HomeSession } from '../../../src/ui/pages/home';
 import type { RouteModule } from '../../../src/ui/routes';
 import { stubCanvasContext, type CanvasStub } from '../../support/canvasStub';
@@ -433,6 +434,7 @@ describe('Reply and Start over', () => {
     await until(() => !buttonByLabel(copy.actions.startOver)?.hidden && buttonByLabel(copy.actions.startOver)?.disabled === false);
     click(copy.actions.replyWithTape);
     expect(navigations).toEqual(['/compose']);
+    expect(takePrefill()).toEqual({ from: copy.demoTape.to, to: copy.demoTape.from }); // R16.1: names swapped, nothing else
     click(copy.actions.startOver);
     expect(shown(copy.home.demoPrompt)).toBe(true);
     expect(cta().hidden).toBe(true);

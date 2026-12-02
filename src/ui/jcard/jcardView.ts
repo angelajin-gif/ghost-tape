@@ -2,31 +2,49 @@
 //
 // `develop` mode is the Darkroom's: empty slot containers sized from the shared `jcardLayout`
 // rectangles, and real DOM text written into them only from a verified tape. The Composer's `edit`
-// mode (real inputs in the same slots) arrives with the composer task and reuses these classes.
-// Slots may grow past their minimum height, so nothing is clipped when the serif text wraps
-// differently from the fixed grain cells.
+// mode puts the caller's real inputs (made by `editSlot`) in the same slots, with the same classes
+// and the same layout. Slots may grow past their minimum height, so nothing is clipped when the
+// serif text wraps differently from the fixed grain cells.
 
 import * as copy from '../copy';
 import type { Tape } from '../../modem/types';
 import type { JCardLayout, JCardSlot } from './jcardLayout';
 
-export type JCardMode = 'develop';
+export type JCardMode = 'develop' | 'edit';
+export type JCardFace = 'front' | 'back';
+
+export interface JCardEditOptions {
+  /** Builds the editor of one slot. Called once per slot key (kind and index); the result is kept while the slot exists. */
+  readonly editSlot: (slot: JCardSlot) => HTMLElement;
+}
 
 export interface JCardView {
   readonly mode: JCardMode;
   readonly element: HTMLElement;
-  /** (Re)builds the empty slot containers for a layout. Developed text, if any, is kept and re-attached. */
+  /**
+   * (Re)builds the empty slot containers for a layout. Developed text, if any, is kept and re-attached.
+   * In `edit` mode containers and editors are reused, so focus and typed text survive a new layout.
+   */
   layout(layout: JCardLayout): void;
   /** Writes the Developed text from a verified tape into the slots. Written once per tape object. */
   setDeveloped(tape: Tape): void;
   /** Removes the Developed text (Start over). */
   clearDeveloped(): void;
+  /** `edit` mode: which face shows. The letter is on the back, everything else on the front; both stay mounted. */
+  setFace(face: JCardFace): void;
 }
 
-export function createJCardView(doc: Document, mode: JCardMode = 'develop'): JCardView {
+export function createJCardView(doc: Document, mode: JCardMode = 'develop', edit?: JCardEditOptions): JCardView {
   const root = doc.createElement('div');
   root.className = 'gt-jcard';
   root.dataset.mode = mode;
+  let face: JCardFace = 'front';
+  let editSlots = new Map<string, HTMLElement>();
+  const applyFace = (): void => {
+    root.dataset.face = face;
+    for (const container of editSlots.values()) container.hidden = container.dataset.face !== face;
+  };
+  applyFace();
 
   const slotEls: HTMLElement[] = [];
   let currentSlots: readonly JCardSlot[] = [];
@@ -80,7 +98,34 @@ export function createJCardView(doc: Document, mode: JCardMode = 'develop'): JCa
   return {
     mode,
     element: root,
+    setFace(next) {
+      face = next;
+      applyFace();
+    },
     layout(layout) {
+      if (mode === 'edit' && edit) {
+        const next = new Map<string, HTMLElement>();
+        const nodes: HTMLElement[] = [];
+        for (const slot of layout.slots) {
+          const key = `${slot.kind}:${slot.index}`;
+          let container = editSlots.get(key);
+          if (!container) {
+            container = el('div', 'gt-jcard-slot');
+            container.dataset.slot = slot.kind;
+            container.dataset.face = slot.kind === 'letter' ? 'back' : 'front';
+            container.append(edit.editSlot(slot));
+          }
+          container.style.setProperty('min-height', `${slot.heightPx}px`);
+          next.set(key, container);
+          nodes.push(container);
+        }
+        editSlots = next;
+        // Re-inserting a focused node would blur it, so the children are replaced only when they differ.
+        const same = nodes.length === root.children.length && nodes.every((n, i) => root.children[i] === n);
+        if (!same) root.replaceChildren(...nodes);
+        applyFace();
+        return;
+      }
       currentSlots = layout.slots;
       slotEls.length = 0;
       const nodes: HTMLElement[] = [];

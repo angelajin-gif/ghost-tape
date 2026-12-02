@@ -5,6 +5,7 @@
 // decides which controls are offered and which message is shown, never what the Darkroom shows.
 import { getAudioPort } from '../appPort';
 import type { AudioPort, ListenSession } from '../audioPort';
+import { setPrefill } from '../composer/prefill';
 import * as copy from '../copy';
 import { mountDarkroom, type DarkroomHandle } from '../darkroom/controller';
 import { createFeeder, type Feeder } from '../feeder';
@@ -319,7 +320,10 @@ export function createReceivePage(deps: ReceiveDeps): RouteModule {
             message = '';
             render();
           },
-          onReply: () => (context as RouteContext | undefined)?.navigate('/compose'),
+          onReply: (tape) => {
+            setPrefill(tape);
+            (context as RouteContext | undefined)?.navigate('/compose');
+          },
           onSaveImage: () => undefined,
         },
         stop: () => stopMic(), // `complete` ends the listening [R3.9]

@@ -180,13 +180,13 @@ The developer cut scope to fit the Dec 4, 5 pm ET deadline.
     - Done: P15 and P16 pass; time of the duration test is logged against the 3 s estimate, and trimmed to the 50 random plus fixed cases if over.
     - _Requirements: 20.1 to 20.7; Properties 15, 16_
 
-  - [-] 5.3 (Nov 27) Composer page: J-card edit mode, tracks, draft store, reply prefill
+  - [x] 5.3 (Nov 27) Composer page: J-card edit mode, tracks, draft store, reply prefill
     - `jcard/jcardView.ts` `edit` mode sharing `jcardLayout` with the Darkroom; `pages/compose.ts` (lazy chunk) and `composer/composerView.ts`: a real input or textarea with a label for every field (card art `aria-hidden`), `aria-describedby` messages, polite announcer, mirror-element highlight of unsupported characters, counters, conversion notices, REC key disabled while errors exist, tracks add and remove with the focus rules, "Add track" disabled at 10, Flip as an instant face swap (animation is task 8.6), live duration text and cassette, outdated-duration marking. `composer/draftStore.ts`: memory by default, `localStorage` only after the consent checkbox, deletion and confirmation within 1 s on withdrawal, blocked storage notice. Reply: `appState.prefill` (swapped `from` and `to`, nothing else carried), consumed once on mount; wire the Darkroom's `onReply` to navigate within 300 ms.
     - Tests: unit tests for the new pure logic only (reply prefill swap); jsdom tests for focus order, label association, 44 px targets declared in tokens, consent flow, blocked storage, 360 px layout classes.
     - Done: unit tests for the new pure logic only pass; the composer flows pass against `FakeAudioPort`; copy scan stays clean; headless check that the page mounts and the demo decodes; quick axe check of the page has no serious violations.
     - _Requirements: 14.3, 16.1 to 16.5, 18.1 to 18.3, 18.5 to 18.13, 19.11 to 19.13, 20.2, 20.5, 20.6, 32.6, 34.6, 34.7; Property 28_
 
-  - [ ] 5.4 (Nov 27) REC key, generation and Download audio
+  - [-] 5.4 (Nov 27) REC key, generation and Download audio
     - `composer/recorder.ts`: one `encode` call per press through the port with the `link` Carrier profile and the context rate (48000 when the rate is neither 44100 nor 48000), presses ignored while generating, cassette spin within 500 ms (CSS transform), playback from the start within 500 ms, cassette stop within 200 ms, failure through `messageForReason`, content unchanged, static cassette with "recording" and "done" under reduced motion, 56 px key operable with Enter and Space. `composer/fileName.ts` (`wavFileName`), Download audio (`encodeWav`, re-encode only if the `file` profile differs, length in seconds and size in MB shown before the download, 44-byte header, retry after failure without regenerating).
     - Tests: unit tests for the new pure logic only (`wavFileName`); jsdom tests: `encode` called once per press, second press ignored, failure keeps the text.
     - Done: unit tests for the new pure logic only pass; REC and download flows pass with the fake port; the downloaded WAV decodes with the real decoder to the original tape in a test.

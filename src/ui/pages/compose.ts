@@ -1,11 +1,72 @@
-// Compose route stub (the shell renders the heading). The Composer comes in a later task.
+// Compose route (R16, R18 to R20): the J-card Composer. This task covers writing, validation,
+// the live duration and the draft; REC and the send options come with task 5.4.
+//
+// Which draft opens: a pending reply prefill (swapped names only, consumed once), else the draft
+// kept in memory by this page object (so leaving and coming back keeps it, R26.6), else the
+// stored draft when the sender allowed saving, else an empty card.
+import { getAudioPort } from '../appPort';
+import type { AudioPort } from '../audioPort';
+import { EMPTY_DRAFT, type Draft } from '../composer/draft';
+import { createDraftStore, type StorageLike } from '../composer/draftStore';
+import { mountComposer, type ComposerHandle } from '../composer/composerView';
+import { draftFromPrefill, takePrefill } from '../composer/prefill';
+import type { TimerApi } from '../composer/timer';
 import type { RouteModule } from '../routes';
+import './compose.css';
 
-export const route: RouteModule = {
-  mount(host) {
-    host.replaceChildren();
-  },
-  unmount() {
-    // Nothing to stop.
-  },
-};
+export interface ComposeDeps {
+  readonly getPort: () => Pick<AudioPort, 'encode'>;
+  /** May throw or return null when storage is blocked. */
+  readonly getStorage: () => StorageLike | null;
+  readonly timer?: TimerApi;
+  readonly debounceMs?: number;
+}
+
+export function createComposePage(deps: ComposeDeps): RouteModule {
+  let memoryDraft: Draft | undefined;
+  let teardown: (() => void) | undefined;
+
+  return {
+    mount(host, context) {
+      teardown?.();
+      const doc = host.ownerDocument;
+      let composer: ComposerHandle | undefined;
+      const store = createDraftStore({
+        getStorage: deps.getStorage,
+        onBlocked: () => composer?.showDraftBlocked(),
+        ...(deps.timer === undefined ? {} : { timer: deps.timer }),
+      });
+      const stored = store.load();
+      const prefill = takePrefill();
+      const initial = prefill ? draftFromPrefill(prefill) : (memoryDraft ?? stored ?? EMPTY_DRAFT);
+      composer = mountComposer({
+        doc,
+        host,
+        port: deps.getPort(),
+        announce: context?.announce ?? ((): void => undefined),
+        store,
+        initial,
+        onDraft: (draft) => {
+          memoryDraft = draft;
+        },
+        ...(deps.timer === undefined ? {} : { timer: deps.timer }),
+        ...(deps.debounceMs === undefined ? {} : { debounceMs: deps.debounceMs }),
+      });
+      memoryDraft = composer.getDraft();
+      teardown = (): void => {
+        composer?.dispose();
+        composer = undefined;
+        teardown = undefined;
+      };
+    },
+    unmount() {
+      teardown?.();
+    },
+  };
+}
+
+function browserStorage(): StorageLike | null {
+  return globalThis.localStorage ?? null;
+}
+
+export const route: RouteModule = createComposePage({ getPort: getAudioPort, getStorage: browserStorage });

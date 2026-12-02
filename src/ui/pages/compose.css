@@ -1,0 +1,226 @@
+/* Compose page: the cassette world (desk, card, ink). Tokens only (R36.4). Every control is at
+   least var(--tap-min) high and nothing scrolls sideways at 360 px (R18.11). */
+.gt-compose-view {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--sp-5);
+  max-inline-size: 100%;
+  padding: var(--sp-4);
+  box-sizing: border-box;
+  color: var(--cs-ink);
+  background: var(--cs-desk);
+}
+.gt-compose-view [hidden] {
+  display: none;
+}
+.gt-compose-view p {
+  margin: 0;
+}
+.gt-compose-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  flex: 1 1 calc(var(--sp-8) * 5);
+  min-inline-size: 0;
+}
+.gt-compose-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  flex: 0 1 calc(var(--sp-8) * 3);
+  min-inline-size: 0;
+}
+.gt-compose-draft,
+.gt-compose-rec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  flex: 1 1 100%;
+}
+
+/* The card */
+.gt-compose-view .gt-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  color: var(--cs-ink);
+  background: var(--cs-card);
+  border: var(--hairline) solid var(--cs-rule);
+  border-radius: var(--sp-1);
+}
+.gt-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-inline-size: 0;
+}
+.gt-field-label {
+  color: var(--cs-rule);
+}
+.gt-field-box {
+  position: relative;
+}
+.gt-track {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-2);
+}
+.gt-track .gt-field {
+  flex: 1 1 auto;
+}
+
+/* Input over a mirror: the mirror shows the highlighted characters behind transparent input text. */
+.gt-input,
+.gt-mirror {
+  all: inherit;
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: var(--tap-min);
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--hairline) solid var(--cs-rule);
+  border-radius: var(--sp-1);
+}
+.gt-input {
+  position: relative;
+  color: var(--cs-ink);
+  background: transparent;
+}
+.gt-input::placeholder {
+  color: var(--cs-rule);
+}
+.gt-input--multiline {
+  resize: vertical;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.gt-mirror {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: transparent;
+  border-color: transparent;
+  pointer-events: none;
+  white-space: pre;
+}
+.gt-mirror--multiline {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.gt-mirror mark {
+  color: transparent;
+  background: color-mix(in srgb, var(--cs-accent) 22%, transparent);
+  border-block-end: var(--sp-1) solid var(--cs-accent);
+}
+.gt-input:focus-visible,
+.gt-compose-view .gt-button:focus-visible,
+.gt-check-box:focus-visible {
+  outline: var(--sp-1) solid var(--cs-shell);
+  outline-offset: var(--sp-1);
+}
+
+/* Counters and messages */
+.gt-field-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-3);
+  color: var(--cs-rule);
+}
+.gt-counter--over {
+  color: var(--cs-accent);
+}
+.gt-msg-error {
+  color: var(--cs-accent);
+}
+.gt-msg-notice,
+.gt-note {
+  color: var(--cs-rule);
+}
+
+/* Buttons on the desk */
+.gt-compose-view .gt-button {
+  color: var(--cs-ink);
+  border-color: var(--cs-rule);
+}
+.gt-compose-view .gt-button:disabled {
+  color: var(--cs-rule);
+  cursor: default;
+}
+.gt-front-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.gt-front-actions .gt-messages {
+  flex: 1 1 100%;
+}
+.gt-compose-view .gt-rec {
+  min-block-size: var(--rec-min);
+  align-self: flex-start;
+  color: var(--cs-card);
+  background: var(--cs-accent);
+  border-color: var(--cs-accent);
+}
+.gt-compose-view .gt-rec:disabled {
+  color: var(--cs-rule);
+  background: transparent;
+  border-color: var(--cs-rule);
+}
+.gt-check {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-block-size: var(--tap-min);
+  cursor: pointer;
+}
+.gt-check-box {
+  inline-size: var(--sp-5);
+  block-size: var(--sp-5);
+  margin: 0;
+}
+
+/* Duration and cassette */
+.gt-duration--outdated {
+  color: var(--cs-rule);
+  font-style: italic;
+}
+.gt-cassette {
+  inline-size: 100%;
+  max-inline-size: calc(var(--sp-8) * 3);
+  block-size: auto;
+}
+.gt-cassette-body {
+  fill: var(--cs-shell);
+  stroke: var(--cs-shell);
+}
+.gt-cassette-label {
+  fill: var(--cs-card);
+}
+.gt-cassette-window {
+  fill: var(--cs-desk);
+}
+.gt-cassette-pack {
+  fill: var(--cs-rule);
+}
+.gt-cassette-hub {
+  fill: var(--cs-card);
+}
+.gt-cassette-spoke {
+  stroke: var(--cs-shell);
+}
+.gt-cassette-reel {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+/* Hook for the recording state (task 5.4). The spin token is 0 ms under reduced motion. */
+.gt-cassette--spin .gt-cassette-reel {
+  animation: gt-cassette-turn var(--dur-spin) linear infinite;
+}
+@keyframes gt-cassette-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -17,6 +17,10 @@
 // Route `/receive` runs scenario A's generic checks plus a real file upload (the file input is set
 // with DOM.setFileInputFiles): a text file must give "could not be read as audio", the demo WAV
 // must develop to the final state with the letter in the DOM (paced at 1x, or via Skip with --fast).
+// Route `/compose` runs scenario A's generic checks plus the Composer: labelled inputs, typing the
+// demo tape with real input events (Input.insertText), the live duration from the real encoder in
+// the worker, REC enabled, an emoji highlighted with REC disabled, and no draft in localStorage
+// until the consent checkbox is used (then deleted again on withdrawal).
 // Other routes only get scenario A's generic checks (h1, nav, no console errors).
 //
 // Env: CHROME (browser binary), GT_URL (base URL, default http://localhost:5199), GT_CDP_PORT.
@@ -242,6 +246,61 @@ async function scenarioReceive() {
   noConsoleErrors('no console errors (receive)');
 }
 
+/** Real keyboard-level input: focus the field, optionally select its text, insert text (fires beforeinput and input). */
+async function typeInto(name, text, replace = false) {
+  const found = await evaluate(`(() => { const f = document.querySelector('[name="${name}"]'); if (!f) return false; f.focus(); ${replace ? 'f.select();' : 'f.setSelectionRange(f.value.length, f.value.length);'} return document.activeElement === f; })()`);
+  if (!found) throw new Error(`cannot focus field ${name}`);
+  await send('Input.insertText', { text });
+}
+
+async function scenarioCompose() {
+  console.log('-- compose page: type a tape, duration, REC, unsupported character, no draft without consent');
+  await open('/compose');
+  check('every input and textarea has an associated label', await evaluate(`(() => { const c = [...document.querySelectorAll('.gt-compose-view input, .gt-compose-view textarea')]; return c.length >= 6 && c.every((x) => { const l = document.querySelector('label[for="' + x.id + '"]'); return l && l.textContent.length > 0; }); })()`));
+  check('REC key present and disabled while the card is empty', await evaluate(`(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent === window.__copy.rec.key); return Boolean(b && b.disabled); })()`));
+  check('no duration shown before there is a tape', await evaluate(`document.querySelector('.gt-duration').hidden`));
+
+  const tape = await evaluate(`({ title: window.__copy.demoTape.title, from: window.__copy.demoTape.from, to: window.__copy.demoTape.to, track: window.__copy.demoTape.tracks[0], letter: window.__copy.demoTape.letter })`);
+  await typeInto('title', tape.title);
+  await typeInto('from', tape.from);
+  await typeInto('to', tape.to);
+  await clickButton('window.__copy.compose.addTrack');
+  check('Add track moves focus to the new track field', await evaluate(`document.activeElement && document.activeElement.name === 'tracks[0]'`));
+  await send('Input.insertText', { text: tape.track });
+  await clickButton('window.__copy.compose.flipToBack');
+  check('Flip shows the letter field', await evaluate(`!document.querySelector('[name="letter"]').closest('.gt-jcard-slot').hidden`));
+  await typeInto('letter', tape.letter);
+  await clickButton('window.__copy.compose.flipToFront');
+  check('values survive Flip', await evaluate(`document.querySelector('[name="title"]').value === ${JSON.stringify(tape.title)} && document.querySelector('[name="letter"]').value === ${JSON.stringify(tape.letter)}`));
+
+  const t0 = Date.now();
+  const shown = await waitFor(`(() => { const d = document.querySelector('.gt-duration'); return !d.hidden && /^This tape is \\d+ seconds? long$/.test(d.textContent); })()`, 8000, 'duration text');
+  check('duration text appears from the real encoder', shown, `${((Date.now() - t0) / 1000).toFixed(1)} s, "${await evaluate(`document.querySelector('.gt-duration').textContent`)}"`);
+  check('duration text comes from copy.ts', await evaluate(`(() => { const n = Math.round(Number(document.querySelector('.gt-duration').textContent.match(/\\d+/)[0])); return document.querySelector('.gt-duration').textContent === window.__copy.compose.tapeLength(n); })()`));
+  check('cassette tape pack drawn', await evaluate(`Number(document.querySelector('.gt-cassette-pack').getAttribute('r')) > 0`));
+  check('REC becomes enabled', await evaluate(`[...document.querySelectorAll('button')].find((x) => x.textContent === window.__copy.rec.key).disabled === false`));
+
+  // An emoji is outside the charset: highlighted, quoted, kept, and REC is disabled.
+  const smile = String.fromCodePoint(0x1f600);
+  await typeInto('title', smile);
+  check('unsupported character is kept in the field', await evaluate(`document.querySelector('[name="title"]').value.endsWith(${JSON.stringify(smile)})`));
+  check('unsupported character is highlighted on the card', await evaluate(`document.querySelector('[name="title"]').closest('.gt-field').querySelector('.gt-mirror mark')?.textContent === ${JSON.stringify(smile)}`));
+  check('hint quotes the character', await evaluate(`document.querySelector('[name="title"]').closest('.gt-field').querySelector('.gt-msg-error')?.textContent === window.__copy.validation.unsupportedCharQuoted(window.__copy.compose.title, ${JSON.stringify(smile)}, 1)`));
+  check('REC is disabled while the error stands', await evaluate(`[...document.querySelectorAll('button')].find((x) => x.textContent === window.__copy.rec.key).disabled === true`));
+  check('the old duration is marked out of date', await waitFor(`document.querySelector('.gt-duration').classList.contains('gt-duration--outdated')`, 2000));
+  await typeInto('title', tape.title, true);
+  check('REC is enabled again after the fix', await waitFor(`[...document.querySelectorAll('button')].find((x) => x.textContent === window.__copy.rec.key).disabled === false`, 2000));
+  check('duration is current again', await waitFor(`!document.querySelector('.gt-duration').classList.contains('gt-duration--outdated')`, 8000));
+
+  check('no draft in localStorage without consent', await evaluate(`localStorage.length === 0`));
+  await evaluate(`document.querySelector('input[type="checkbox"]').click()`);
+  check('consent writes the draft', await waitFor(`localStorage.getItem('gt.draft.v1') && localStorage.getItem('gt.draftConsent') === '1'`, 3000));
+  await evaluate(`document.querySelector('input[type="checkbox"]').click()`);
+  check('withdrawing deletes it and confirms', (await evaluate(`localStorage.length === 0`)) && (await evaluate(`document.body.textContent.includes(window.__copy.compose.draftDeleted)`)));
+  check('one horizontal-scroll check at 420 px: none', await evaluate(`document.documentElement.scrollWidth <= document.documentElement.clientWidth`));
+  noConsoleErrors('no console errors (compose)');
+}
+
 try {
   let target;
   for (let i = 0; i < 50 && !target; i++) {
@@ -282,6 +341,7 @@ try {
     await scenarioListen();
   }
   if (routePath === '/receive') await scenarioReceive();
+  if (routePath === '/compose') await scenarioCompose();
 } catch (error) {
   check('script ran to the end', false, error instanceof Error ? error.message : String(error));
 } finally {
