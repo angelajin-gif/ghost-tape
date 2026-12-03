@@ -199,7 +199,7 @@ body {
 }
 
 /* ---- buttons ---- */
-.pill {
+.gt-shell .pill {
   font: 600 16px var(--font-ui);
   color: var(--gt-ink);
   background: var(--gt-paper);
@@ -213,7 +213,7 @@ body {
   align-items: center;
   text-decoration: none;
 }
-.pill:hover {
+.gt-shell .pill:hover {
   transform: translate(-2px, -2px);
   box-shadow: 6px 6px 0 var(--gt-red);
 }

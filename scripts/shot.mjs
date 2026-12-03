@@ -60,6 +60,7 @@ for (const [width, height, scale] of sizes) {
       else if (step.startsWith('shot:')) await shoot(`-${step.slice(5)}`);
       else {
         const r = await send('Runtime.evaluate', { expression: step, awaitPromise: true, returnByValue: true });
+        if (r.result?.result?.value !== undefined) console.log(`${width}:`, JSON.stringify(r.result.result.value));
         if (r.result?.exceptionDetails) console.log('step error:', step.slice(0, 60), r.result.exceptionDetails.exception?.description?.slice(0, 120));
       }
     }

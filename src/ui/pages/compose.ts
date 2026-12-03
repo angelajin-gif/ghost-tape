@@ -1,76 +1,61 @@
-// Compose route (R16, R18 to R20): the J-card Composer. This task covers writing, validation,
-// the live duration and the draft, plus REC and Download audio (task 5.4) and the Send a link
-// options (task 5.5, composer/sendOptions.ts) in the `sendSlot` of the composer.
+// Compose route (`/compose`): the redesigned Composer, a ruled letter (side A) or a telegram slip
+// (side B) that folds into a cassette. The view is composer/makeView.ts; the checks, the recorder,
+// the link and the WAV are the existing logic of R16 to R22 and R25.
 //
-// Which draft opens: a pending reply prefill (swapped names only, consumed once), else the draft
-// kept in memory by this page object (so leaving and coming back keeps it, R26.6), else the
-// stored draft when the sender allowed saving, else an empty card.
+// Which work opens: a pending reply prefill (swapped names only, consumed once), else what this page
+// object kept in memory (so leaving and coming back keeps it, R26.6), else an empty sheet. The
+// side comes from `?side=B` (the choice screen sets it) and defaults to A. Nothing is stored on disk.
 import { getAudioPort } from '../appPort';
-import { EMPTY_DRAFT, type Draft } from '../composer/draft';
-import { createDraftStore, type StorageLike } from '../composer/draftStore';
-import { mountComposer, type ComposerHandle } from '../composer/composerView';
-import { suggestBroadcast } from '../composer/broadcastSuggest';
-import { draftFromPrefill, setBroadcastSeed, takePrefill } from '../composer/prefill';
-import type { RecorderPort } from '../composer/recorder';
-import type { SendLinkEnv } from '../composer/sendOptions';
-import type { TimerApi } from '../composer/timer';
+import { EMPTY_DRAFT } from '../composer/draft';
+import { mountMake, type MakeHandle, type MakeMemory, type MakePort, type Side } from '../composer/makeView';
+import { draftFromPrefill, takePrefill } from '../composer/prefill';
+import { browserSendLinkEnv, type SendLinkEnv } from '../composer/sendOptions';
 import type { RouteModule } from '../routes';
-import './compose.css';
+import { createBrowserReducedMotionStore } from '../tokens';
 
-export interface ComposeDeps {
-  readonly getPort: () => RecorderPort;
-  /** Replaces the browser save for Download audio (tests). */
+export interface MakePageDeps {
+  readonly getPort: () => MakePort;
+  /** Replaces the browser save (tests). */
   readonly save?: (blob: Blob, fileName: string) => void;
-  /** May throw or return null when storage is blocked. */
-  readonly getStorage: () => StorageLike | null;
-  readonly timer?: TimerApi;
-  readonly debounceMs?: number;
-  /** Origin, clipboard and share for "Send a link" (tests); the browser's own when omitted. */
+  /** Origin, clipboard and share for the send icon (tests); the browser's own when omitted. */
   readonly sendLinkEnv?: SendLinkEnv;
+  readonly reducedMotion?: () => boolean;
 }
 
-export function createComposePage(deps: ComposeDeps): RouteModule {
-  let memoryDraft: Draft | undefined;
-  let teardown: (() => void) | undefined;
+/** `?side=B` opens the telegram; anything else is the letter. */
+export function sideFromSearch(search: string): Side {
+  return new URLSearchParams(search).get('side') === 'B' ? 'B' : 'A';
+}
 
+export function createMakePage(deps: MakePageDeps): RouteModule {
+  let memory: MakeMemory | undefined;
+  let teardown: (() => void) | undefined;
   return {
     mount(host, context) {
       teardown?.();
       const doc = host.ownerDocument;
-      let composer: ComposerHandle | undefined;
-      const store = createDraftStore({
-        getStorage: deps.getStorage,
-        onBlocked: () => composer?.showDraftBlocked(),
-        ...(deps.timer === undefined ? {} : { timer: deps.timer }),
-      });
-      const stored = store.load();
+      const win = doc.defaultView as Window & typeof globalThis;
       const prefill = takePrefill();
-      const initial = prefill ? draftFromPrefill(prefill) : (memoryDraft ?? stored ?? EMPTY_DRAFT);
-      composer = mountComposer({
+      const initial: MakeMemory = prefill ? { draft: draftFromPrefill(prefill), message: memory?.message ?? '' } : (memory ?? { draft: EMPTY_DRAFT, message: '' });
+      const store = deps.reducedMotion ? undefined : createBrowserReducedMotionStore();
+      const handle: MakeHandle = mountMake({
         doc,
         host,
         port: deps.getPort(),
         announce: context?.announce ?? ((): void => undefined),
-        store,
         initial,
+        side: sideFromSearch(win.location.search),
+        sendLinkEnv: deps.sendLinkEnv ?? browserSendLinkEnv(doc),
         ...(deps.save === undefined ? {} : { save: deps.save }),
-        ...(deps.sendLinkEnv === undefined ? {} : { sendLinkEnv: deps.sendLinkEnv }),
-        onBroadcast: (draft) => {
-          // In memory only [R26.5]; the draft stays in memoryDraft, so coming back keeps it [R26.6].
-          memoryDraft = draft;
-          setBroadcastSeed(suggestBroadcast(draft.letter, draft.title));
-          context?.navigate('/broadcast');
+        reducedMotion: deps.reducedMotion ?? ((): boolean => store!.get()),
+        onChange: (m) => {
+          memory = m;
         },
-        onDraft: (draft) => {
-          memoryDraft = draft;
-        },
-        ...(deps.timer === undefined ? {} : { timer: deps.timer }),
-        ...(deps.debounceMs === undefined ? {} : { debounceMs: deps.debounceMs }),
       });
-      memoryDraft = composer.getDraft();
+      memory = handle.getMemory();
       teardown = (): void => {
-        composer?.dispose();
-        composer = undefined;
+        memory = handle.getMemory();
+        handle.dispose();
         teardown = undefined;
       };
     },
@@ -80,8 +65,7 @@ export function createComposePage(deps: ComposeDeps): RouteModule {
   };
 }
 
-function browserStorage(): StorageLike | null {
-  return globalThis.localStorage ?? null;
-}
+export const route: RouteModule = createMakePage({ getPort: getAudioPort });
 
-export const route: RouteModule = createComposePage({ getPort: getAudioPort, getStorage: browserStorage });
+// The J-card Composer page, kept for its tests; the route is the page above.
+export { createComposePage, type ComposeDeps } from './composeLegacy';

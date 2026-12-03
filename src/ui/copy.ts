@@ -188,6 +188,37 @@ export const cassette = {
   lengthLabel: (seconds: number): string => `${seconds} s of tape`,
 } as const;
 
+/** The redesigned Composer (`/compose`): a ruled letter, a telegram slip, then a cassette. */
+export const make = {
+  tabsLabel: 'Side',
+  tabA: 'A · to a friend',
+  tabB: 'B · urgent',
+  toPlaceholder: 'Dear …',
+  letterPlaceholder: 'Write your letter.',
+  signPlaceholder: '— your name',
+  urgentPlaceholder: (hour: number): string => `Shelter open at Sayles Hall. Water and blankets until ${hour} pm.`,
+  toLabel: 'To',
+  letterLabel: 'Letter',
+  signLabel: 'From',
+  urgentLabel: 'Urgent message',
+  complete: 'Complete',
+  songs: '+ songs',
+  songsHide: '− songs',
+  titlePlaceholder: 'Title',
+  songPlaceholder: (n: number): string => `Song ${n}`,
+  addSong: '+',
+  removeSong: '×',
+  datePlaceholder: 'Date, year-month-day',
+  stamp: 'URGENT',
+  labelA: (name: string): string => `to ${name}`,
+  labelFallback: 'to a friend',
+  cassetteLabel: 'Your tape',
+  send: 'Send',
+  save: 'Save',
+  onAir: 'ON AIR',
+  onAirStop: 'Stop broadcasting',
+  sentNothing: 'Nothing to send.',
+} as const;
 export const rec = {
   key: 'REC',
   recording: 'recording',
