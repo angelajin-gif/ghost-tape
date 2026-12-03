@@ -1,27 +1,5 @@
-/* Page frame. Tokens only (R36.4). Every interactive target is at least 44 px (R32.3). */
-body {
-  margin: 0;
-  background: var(--dr-ground);
-  color: var(--dr-ink);
-  font-size: var(--fs-body);
-}
-
-.gt-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-3);
-  padding: var(--sp-3) var(--sp-4);
-  border-bottom: var(--hairline) solid var(--dr-mute);
-}
-
-.gt-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-}
-
+/* Page frame helpers used by pages that still use the plain controls (player, broadcast). Tokens only (R36.4).
+   The room, header and screen layout are in look/look.css. Every interactive target is at least 44 px (R32.3). */
 .gt-link,
 .gt-button {
   display: inline-flex;
@@ -30,63 +8,35 @@ body {
   min-width: var(--tap-min);
   min-height: var(--tap-min);
   padding: 0 var(--sp-4);
-  color: var(--dr-ink);
-  background: transparent;
-  border: var(--hairline) solid var(--dr-mute);
-  border-radius: var(--sp-1);
+  color: var(--gt-ink);
+  background: var(--gt-paper);
+  border: 0;
+  border-radius: var(--sp-7);
   font-size: var(--fs-body);
   text-decoration: none;
   cursor: pointer;
 }
-
-.gt-link[aria-current='page'] {
-  color: var(--dr-warm);
-  border-color: var(--dr-warm);
-}
-
 .gt-link:focus-visible,
 .gt-button:focus-visible,
 .gt-heading:focus-visible {
-  outline: var(--sp-1) solid var(--dr-warm);
+  outline: var(--sp-1) solid var(--gt-paper);
   outline-offset: var(--sp-1);
 }
-
-.gt-chip {
-  padding: var(--sp-1) var(--sp-3);
-  color: var(--dr-mute);
-  border: var(--hairline) solid var(--dr-mute);
-  border-radius: var(--sp-5);
-}
-
 .gt-update {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
   padding: var(--sp-3) var(--sp-4);
-  background: var(--dr-paper);
 }
-
-.gt-main {
-  padding: var(--sp-5) var(--sp-4);
-}
-
-.gt-heading {
-  margin: 0 0 var(--sp-4);
-  font-size: var(--fs-h1);
-}
-
-.gt-notice,
 .gt-error {
   margin: 0 0 var(--sp-4);
-  color: var(--dr-warm);
+  color: var(--gt-paper);
 }
-
 .gt-chip[hidden],
 .gt-update[hidden],
 .gt-notice[hidden] {
   display: none;
 }
-
 /* Visually hidden, still read by screen readers. */
 .gt-announcer {
   position: absolute;

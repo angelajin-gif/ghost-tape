@@ -24,7 +24,8 @@ const UI_DIR = new URL('../../../src/ui', import.meta.url).pathname;
 
 // Not scanned: copy.ts and tokens.ts (R38 task), plus the dev-only harness (dev.ts, spectrogram.ts),
 // which is not shipped UI. Listed here so the exemption is explicit.
-const NOT_SCANNED = new Set(['copy.ts', 'tokens.ts', 'dev.ts', 'spectrogram.ts']);
+// art.ts holds the prototype's SVG drawings; its labels are parameters filled from copy.ts.
+const NOT_SCANNED = new Set(['copy.ts', 'tokens.ts', 'dev.ts', 'spectrogram.ts', 'art.ts']);
 
 /**
  * Visible-text sinks: code that ends right before a literal. Each pattern is matched against

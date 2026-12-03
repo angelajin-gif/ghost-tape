@@ -1,0 +1,400 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ghost Tape Darkroom</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Patrick+Hand&family=Courier+Prime&family=Caveat:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, hushed darkroom outside, playful collage inside
+   IDEA a darkroom: torch-lit landing with hanging film and prints; inside, a cassette you write and a tape player that prints a developing letter
+   PICTURE landing wall + clothesline + film edge; Make = letter paper folding into a cassette; Play = boombox spitting a developing print
+   COLOUR near-black wall, safelight red, cream paper, ink; film-edge amber for edge print
+   TYPE Anton display, Caveat handwriting, Courier Prime letters, Inter for the few UI words
+   LAYOUT one screen per step, object centred; phone stacks in the same order */
+:root{color-scheme:dark;--wall:#0c0707;--red:#ff4a2e;--paper:#f3e9d6;--paper2:#e2d2b3;--ink:#17121f;--text:#f6efe4;--mute:#a58f86;--amber:#d9923c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--wall);color:var(--text);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;cursor:pointer}
+@media(hover:hover){body:not(.lit){cursor:none}body:not(.lit) button{cursor:none}}
+.wall{position:fixed;inset:0;background:radial-gradient(ellipse 60% 40% at 12% 0,rgba(255,40,20,.22),transparent 70%),linear-gradient(#140b0a,#0a0606 70%,#050303)}
+.wall2{position:fixed;inset:0;background:radial-gradient(ellipse 70% 55% at 50% 0,rgba(255,70,45,.45),transparent 70%),linear-gradient(#3a1a1a,#26100f);opacity:0;transition:opacity 1s}
+.lit .wall2{opacity:1}
+.grain{position:fixed;inset:-50%;opacity:.1;pointer-events:none;z-index:30;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");animation:gr .8s steps(5) infinite}
+@keyframes gr{20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-4%)}60%{transform:translate(-5%,-1%)}80%{transform:translate(4%,3%)}}
+.torch{position:fixed;inset:0;pointer-events:none;z-index:20;transition:opacity .8s;background:radial-gradient(circle at var(--x,50%) var(--y,40%),transparent 0,transparent calc(var(--r,170px)*.45),rgba(4,1,1,.55) calc(var(--r,170px)*.85),rgba(4,1,1,.9) calc(var(--r,170px)*1.6))}
+.tint{position:fixed;inset:0;pointer-events:none;z-index:19;mix-blend-mode:screen;transition:opacity .8s;background:radial-gradient(circle at var(--x,50%) var(--y,40%),rgba(255,70,40,.16),transparent calc(var(--r,170px)*1.1))}
+#lamp{position:fixed;left:0;top:0;width:46px;height:46px;z-index:40;pointer-events:none;transform:translate(var(--x,-99px),var(--y,-99px)) translate(6px,6px);display:none;transition:opacity .6s}
+@media(hover:hover){#lamp{display:block}}
+.lit .torch,.lit .tint,.lit #lamp{opacity:0}
+header{position:fixed;top:0;left:0;right:0;z-index:25;display:flex;justify-content:space-between;align-items:center;padding:calc(32px + env(safe-area-inset-top,0px)) max(5vw,16px) 0}
+.logo{font:22px/1 Anton;letter-spacing:.04em;color:var(--text);background:none;border:0;padding:0}.logo i{color:var(--red);font-style:normal}
+.back{background:none;border:0;color:var(--mute);font:500 15px Inter}.back:hover{color:var(--text)}
+.screen{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:calc(64px + env(safe-area-inset-top,0px)) max(5vw,16px) calc(24px + env(safe-area-inset-bottom,0px));opacity:0;pointer-events:none;transition:opacity .7s;overflow-y:auto}
+.screen.show{opacity:1;pointer-events:auto}
+.pill{font:600 16px Inter;color:var(--ink);background:var(--paper);border:0;border-radius:999px;padding:14px 28px;box-shadow:4px 4px 0 var(--red);transition:transform .15s,box-shadow .15s;display:inline-flex;gap:10px;align-items:center}
+.pill:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--red)}
+.pill.ghost{background:transparent;color:var(--text);box-shadow:none;border:1.5px solid rgba(246,239,228,.5)}
+.pill svg{width:18px;height:18px}
+.hand{font:600 26px Caveat,cursive}
+/* landing */
+#land{grid-template-rows:auto auto auto;align-content:space-evenly;padding-top:calc(96px + env(safe-area-inset-top,0px));padding-bottom:0}
+.headline{font:clamp(72px,12.5vw,200px)/.92 Anton;color:#2a110e;text-align:center;margin:0;align-self:center;letter-spacing:.035em;word-spacing:.08em;position:relative;z-index:0;text-shadow:0 2px 0 rgba(255,110,80,.16),0 -2px 1px rgba(0,0,0,.85),0 0 30px rgba(0,0,0,.6)}
+.line{width:min(1100px,100%);height:clamp(230px,38vh,360px);position:relative;z-index:1}
+.line svg{width:100%;height:100%;overflow:visible}
+.sway{transform-box:fill-box;transform-origin:50% 0;animation:sway 6s ease-in-out infinite}.sway.b{animation-delay:-2s}.sway.c{animation-delay:-4s}
+@keyframes sway{50%{transform:rotate(1.8deg)}}
+.enter{margin:10px 0 calc(28px + env(safe-area-inset-bottom,0px));letter-spacing:.2em}
+.film{width:100vw;height:64px;background:#1a0f0a;position:relative;overflow:hidden;margin:0 calc(-1*max(5vw,16px))}
+.film::before,.film::after{content:'';position:absolute;left:0;right:0;height:10px;background:repeating-linear-gradient(90deg,transparent 0 10px,#0a0605 10px 22px,transparent 22px 30px)}
+.film::before{top:5px}.film::after{bottom:5px}
+.film span{position:absolute;top:50%;transform:translateY(-50%);white-space:nowrap;font:600 12px/1 Inter;letter-spacing:.3em;color:var(--amber);opacity:.75;animation:roll 40s linear infinite}
+@keyframes roll{from{transform:translate(0,-50%)}to{transform:translate(-50%,-50%)}}
+/* choose */
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,7vw,100px);width:min(1000px,100%);align-items:end}
+.pick{background:none;border:0;padding:0;color:var(--text);text-align:center;perspective:900px}
+.pick .obj{position:relative;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.pick:hover .obj{transform:rotate(-2deg) scale(1.04)}
+.pick svg{width:100%;height:auto;display:block}
+.pick b{display:block;margin-top:14px;font:600 clamp(30px,3.6vw,42px) Caveat}
+.flip{position:relative;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.3,.8,.2,1)}
+.flip .back{position:absolute;inset:0;transform:rotateY(180deg);backface-visibility:hidden}
+.flip .front{backface-visibility:hidden}
+.flip.b{transform:rotateY(180deg)}
+.pick:hover .spin{animation:spin 1.2s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* make */
+.make{display:grid;justify-items:center;gap:18px;width:min(640px,100%)}
+.tabs{display:flex;gap:8px}
+.tabs button{border:0;border-radius:999px;padding:8px 16px;background:rgba(246,239,228,.12);color:var(--text);font:600 15px Inter}
+.tabs button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+.sheet{width:100%;background:var(--paper);color:var(--ink);padding:26px 30px 22px;box-shadow:0 18px 40px rgba(0,0,0,.45);transform:rotate(-.8deg);background-image:repeating-linear-gradient(transparent 0 31px,rgba(23,18,31,.12) 31px 32px);background-position:0 18px;transition:transform .9s cubic-bezier(.6,0,.4,1),opacity .6s .5s}
+.sheet input{width:100%;border:0;background:transparent;font:600 26px Caveat;color:var(--ink);outline:0;line-height:32px}
+.sheet textarea{width:100%;border:0;background:transparent;font:17px/32px 'Courier Prime';color:var(--ink);outline:0;resize:none;min-height:160px;max-height:42vh;overflow:auto}
+.sheet ::placeholder{color:rgba(23,18,31,.35)}
+.sheet .foot{display:flex;justify-content:space-between;align-items:center;font:13px Inter;color:rgba(23,18,31,.45)}
+.sheet .foot input{width:60%;text-align:right}
+.songs input{font:17px/32px 'Courier Prime'}
+.folded .sheet{transform:translateY(60px) scale(.2) rotate(8deg);opacity:0}
+.tape{display:none;justify-items:center;gap:20px}
+.done .tape{display:grid;animation:pop .8s cubic-bezier(.3,1.6,.5,1)}
+.done .tabs,.done .sheet,.done .complete{display:none}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+.tape svg{width:min(420px,86vw);height:auto}
+.tape .acts{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.tape p{margin:0;color:var(--mute);font-size:14px;text-align:center}
+.done .spin{animation:spin 1.4s linear 4}
+/* play */
+.play{display:grid;justify-items:center;gap:16px;width:min(620px,100%)}
+.stack{position:relative;width:100%}
+.slot{position:absolute;left:22%;right:22%;bottom:calc(100% - 22px);height:clamp(220px,34vh,320px);overflow:hidden;pointer-events:none}
+.print{position:absolute;left:0;right:0;bottom:0;height:100%;transform:translateY(100%);background:linear-gradient(#e7c8b4,#d2a993);color:var(--ink);padding:18px 20px;box-shadow:0 6px 20px rgba(0,0,0,.35);transition:transform 9s linear,background 1.4s}
+.printing .print{transform:translateY(8%)}
+.fixed .print{transform:none;background:var(--paper);transition:transform .8s,background 1.4s}
+.print .to{font:600 24px Caveat;margin:0 0 6px}
+.print .l{font:15px/1.55 'Courier Prime';margin:0}
+.print .fr{font:600 22px Caveat;margin:10px 0 0;text-align:right}
+.g{color:transparent;text-shadow:0 0 var(--b,6px) rgba(23,18,31,var(--o,0))}
+.fixed .g{color:var(--ink);text-shadow:none}
+.box{width:100%;height:auto;display:block;position:relative;z-index:2}
+.door{transition:transform .5s;transform-box:fill-box;transform-origin:50% 100%}
+.open .door{transform:rotateX(70deg) scaleY(.3)}
+.incass{transform:translateY(80px);opacity:0;transition:transform .7s .3s,opacity .3s .3s}
+.loaded .incass{transform:none;opacity:1}
+.loaded .spin2{animation:spin 1.3s linear infinite;transform-box:fill-box;transform-origin:center}
+.keys{display:flex;gap:10px;justify-content:center}
+.keys button{width:64px;height:46px;border:0;border-radius:8px;background:var(--paper);color:var(--ink);box-shadow:0 5px 0 #b9a587;display:grid;place-items:center}
+.keys button:active,.keys button.down{transform:translateY(4px);box-shadow:0 1px 0 #b9a587}
+.keys .rec{background:var(--red);color:var(--paper);box-shadow:0 5px 0 #a3241a}
+.keys svg{width:20px;height:20px}
+.status{min-height:1.4em;font:600 24px Caveat;text-align:center}
+.vu{display:flex;gap:3px;height:22px;align-items:end}
+.vu i{width:6px;background:var(--red);height:3px;border-radius:1px;transition:height .1s}
+.demo{display:flex;align-items:center;gap:12px;background:none;border:1.5px dashed rgba(246,239,228,.4);border-radius:14px;padding:8px 14px;color:var(--text)}
+.demo svg{width:64px;height:auto}
+.demo:hover{border-color:var(--red)}
+.warm{position:fixed;inset:0;z-index:5;pointer-events:none;background:radial-gradient(ellipse at 50% 35%,rgba(255,232,200,.35),transparent 65%);opacity:0;transition:opacity 1.4s}
+.fixed .warm{opacity:1}
+.note{position:fixed;right:max(5vw,16px);bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:26;font:11px Inter;color:#7a5a52}
+@media(max-width:700px){.pair{grid-template-columns:1fr;gap:8px}.pick svg{max-height:24vh}.slot{left:12%;right:12%}.note{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* make v2 */
+.mk{display:grid;justify-items:center;gap:18px;width:min(640px,100%)}
+.mk .sheet{width:100%;background:var(--paper);color:var(--ink);padding:26px 30px 18px;box-shadow:0 18px 40px rgba(0,0,0,.45);transform:rotate(-.8deg);background-image:repeating-linear-gradient(transparent 0 31px,rgba(23,18,31,.12) 31px 32px);background-position:0 18px;transition:transform .9s cubic-bezier(.6,0,.4,1),opacity .5s .4s}
+.mk .sheet input{width:100%;border:0;background:transparent;font:600 28px Caveat;color:var(--ink);outline:0;line-height:32px}
+.mk .sheet .sign{text-align:right;font-size:24px}
+.mk textarea{width:100%;border:0;background:transparent;color:var(--ink);outline:0;resize:none}
+.mk .sheet textarea{font:17px/32px 'Courier Prime';min-height:192px;max-height:46vh;overflow:auto}
+.mk ::placeholder{color:rgba(23,18,31,.32)}
+.telegram{width:100%;background:#efe2b8;color:var(--ink);padding:26px 30px;box-shadow:0 18px 40px rgba(0,0,0,.45);transform:rotate(.8deg);border:2px dashed rgba(23,18,31,.35);position:relative;transition:transform .9s cubic-bezier(.6,0,.4,1),opacity .5s .4s}
+.telegram .stamp{position:absolute;right:18px;top:-18px;transform:rotate(8deg);font:28px Anton;letter-spacing:.18em;color:var(--red);border:4px solid var(--red);padding:2px 12px;background:#efe2b8}
+.telegram textarea{font:600 22px/1.45 'Courier Prime';text-transform:uppercase;min-height:120px}
+.folded .sheet,.folded .telegram{transform:translateY(80px) scale(.15) rotate(10deg);opacity:0}
+.result{display:none;justify-items:center;gap:18px;position:relative}
+.done .result{display:grid;animation:pop .8s cubic-bezier(.3,1.6,.5,1)}
+.done .tabs,.done .sheet,.done .telegram,.done #complete{display:none!important}
+.cassBig{width:min(440px,86vw);height:auto;position:relative;z-index:2}
+.done .spin{animation:spin 1.4s linear 4}
+.acts{display:flex;gap:14px}
+.ico{width:48px;height:48px;border-radius:50%;border:1.5px solid rgba(246,239,228,.5);background:none;color:var(--text);display:grid;place-items:center}
+.ico:hover{border-color:var(--red);color:var(--red)}
+.ico svg{width:20px;height:20px}
+.onair{font:22px Anton;letter-spacing:.2em;color:var(--paper);background:none;border:3px solid var(--paper);padding:10px 26px}
+.airing .onair{color:var(--red);border-color:var(--red);box-shadow:0 0 24px rgba(255,74,46,.6);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.55}}
+.rings{position:absolute;left:50%;top:40%;width:0;height:0;z-index:1}
+.rings i{position:absolute;left:0;top:0;border:3px solid var(--red);border-radius:50%;transform:translate(-50%,-50%);animation:ring 2.4s linear infinite;opacity:0}
+.airing .rings i{opacity:1}
+@keyframes ring{from{width:40px;height:40px;opacity:.9}to{width:620px;height:620px;opacity:0}}
+/* play v2 */
+#play{place-items:start center;overflow:hidden}
+.pw{display:flex;flex-direction:column;align-items:center;width:min(620px,100%);padding-top:calc(16vh);transition:padding-top 2s}
+.printing .pw,.pw.printing{padding-top:2vh}
+.letter{width:72%;max-height:0;overflow:hidden;transition:max-height 9s linear}
+.pw.printing .letter{max-height:74vh}
+.lin{background:var(--paper);color:var(--ink);padding:24px 26px 30px;min-height:70vh;box-shadow:0 8px 30px rgba(0,0,0,.4);background-image:repeating-linear-gradient(transparent 0 29px,rgba(23,18,31,.08) 29px 30px)}
+.lin .to{font:600 30px Caveat;margin:0 0 10px}
+.lin .l{font:18px/30px 'Courier Prime';margin:0}
+.lin .fr{font:600 26px Caveat;margin:16px 0 0;text-align:right}
+.radio{position:relative;width:100%}
+.radio .box{width:100%;height:auto;display:block}
+.power{position:absolute;left:50%;top:-6px;transform:translateX(-50%);z-index:3;width:74px;height:74px;border-radius:50%;border:6px solid #17121f;background:var(--red);color:var(--paper);display:grid;place-items:center;box-shadow:0 6px 0 #17121f;transition:transform .1s,box-shadow .1s}
+.power svg{width:30px;height:30px}
+.power:active,.pw.on .power{transform:translate(-50%,5px);box-shadow:0 1px 0 #17121f}
+.pw.on .power{background:#7cff8a;color:#17121f}
+.pw.printing .power{opacity:0;transition:opacity .4s}
+.hand{position:absolute;width:42%;left:52%;top:30%;transform:translate(130%,90%) rotate(-12deg);transition:transform .9s cubic-bezier(.3,.8,.2,1);pointer-events:none;z-index:4}
+.pw.handin .hand{transform:translate(-55%,-5%) rotate(0)}
+.pw.handout .hand{transform:translate(130%,110%) rotate(-12deg);transition-duration:.8s}
+.incass{opacity:0;transition:opacity .2s}
+.pw.loaded .incass{opacity:1}
+.pw.loaded .spin2{animation:spin 1.3s linear infinite;transform-box:fill-box;transform-origin:center}
+.pw.on .spk{animation:thump .35s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes thump{50%{transform:scale(1.04)}}
+.fixed .lin .g{color:var(--ink);text-shadow:none}
+@media(max-width:700px){.letter{width:86%}.lin .l{font-size:16px}.power{width:62px;height:62px}}
+
+.lin{font-family:'Patrick Hand',cursive;background:var(--paper);background-image:repeating-linear-gradient(transparent 0 33px,rgba(120,80,60,.28) 33px 34px);background-origin:content-box;background-clip:padding-box;padding:34px 30px 34px}
+.lin .to,.lin .l,.lin .fr{font:22px/34px 'Patrick Hand',cursive;margin:0}
+.lin .to{font-size:26px}
+.lin .fr{text-align:right;margin-top:34px}
+.mk .sheet{background-image:repeating-linear-gradient(transparent 0 33px,rgba(120,80,60,.28) 33px 34px);background-position:0 26px;padding-top:26px}
+.mk .sheet input,.mk .sheet textarea{font:22px/34px 'Patrick Hand',cursive}
+.mk .sheet input:first-child{font-size:26px}
+.pw.on:not(.printing) .spk{animation:none}
+.pw.on .power{background:#7cff8a;color:#17121f}
+.listening-dot{position:absolute;left:50%;top:44%;width:10px;height:10px;border-radius:50%;background:var(--red);transform:translateX(-50%);opacity:0}
+.radio{transition:transform 1.4s cubic-bezier(.6,0,.4,1),opacity 1.2s}
+.pw.gone .radio{transform:translateY(120%);opacity:0}
+.pw.gone .letter{max-height:none}
+.save{position:absolute;right:max(5vw,16px);bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:12;width:54px;height:54px;border-radius:50%;border:0;background:var(--paper);color:var(--ink);display:grid;place-items:center;box-shadow:4px 4px 0 var(--red);opacity:0;transform:scale(.6);transition:.5s;pointer-events:none}
+.save svg{width:22px;height:22px}
+.pw.gone ~ .save{opacity:1;transform:none;pointer-events:auto}
+
+#handG{transform:translate(380px,240px) rotate(-12deg);transform-box:view-box;transform-origin:300px 190px;transition:transform .9s cubic-bezier(.3,.8,.2,1)}
+.pw.handin #handG,.pw.handout #handG{transform:none}
+#handOnly{transition:transform .8s cubic-bezier(.5,0,.3,1)}
+.pw.handout #handOnly{transform:translate(320px,180px) rotate(-8deg)}
+#handCass{transition:opacity .15s}
+.pw.loaded #handCass{opacity:0}
+.pw.loaded .incass{opacity:1}
+
+/* precision pass */
+.lin,.mk .sheet{background-image:repeating-linear-gradient(transparent 0 26px,rgba(120,80,60,.32) 26px 27px,transparent 27px 34px)!important}
+.mk .sheet{background-position:0 26px!important}
+.lin{min-height:48vh}
+.rings{display:none}.airing .rings{display:block}
+@media(max-width:700px){#land{overflow:hidden}.line{width:175%;height:auto;margin:0 -37.5%}.line svg{height:auto}.headline{font-size:clamp(64px,20vw,120px);line-height:.95}}
+
+/* landing always fits one screen, any size */
+#land{grid-template-rows:auto minmax(0,1fr) auto!important;align-content:stretch!important;justify-items:center}
+#land .headline{font-size:min(12.5vw,15vh)!important;line-height:.92!important;align-self:end;margin:0!important}
+#land .line{height:100%!important;min-height:0;width:min(1100px,100%)!important;margin:0!important;align-self:center}
+#land .line svg{height:100%!important;width:100%}
+@media(max-width:700px){#land .headline{font-size:min(19vw,10.5vh)!important}#land .line{width:100%!important;margin:0!important}}
+
+.save{position:static;flex:none;margin:22px auto 0;display:none;opacity:1;transform:none;pointer-events:auto}
+.pw.gone .save{display:grid;animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
+.pw.gone .radio{display:none}
+
+.radio .box{overflow:visible}
+
+.needle{transition:transform 2s ease-in-out}
+.pw.on .needle{animation:tune 3.2s ease-in-out infinite}
+@keyframes tune{0%{transform:translateX(0)}35%{transform:translateX(44px)}55%{transform:translateX(30px)}100%{transform:translateX(0)}}
+.pw.loaded .needle{animation:none;transform:translateX(36px)}
+</style>
+
+<div class="wall"></div><div class="wall2"></div><div class="warm"></div>
+<header><button class="logo" id="home">GHOST<i>/</i>TAPE</button><button class="back" id="back" hidden>← back</button></header>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="rough"><feTurbulence baseFrequency=".04" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="9"/></filter>
+  <pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" fill="rgba(23,18,31,.18)"/></pattern>
+  <g id="reel"><circle r="24" fill="#f3e9d6"/><circle r="8" fill="#17121f"/><g fill="#17121f"><rect x="-3" y="-22" width="6" height="11"/><rect x="-3" y="11" width="6" height="11"/><rect x="-22" y="-3" width="11" height="6"/><rect x="11" y="-3" width="11" height="6"/></g></g>
+  <g id="cass"><rect x="0" y="0" width="350" height="220" rx="18" fill="#f3e9d6"/><rect x="0" y="0" width="350" height="220" rx="18" fill="url(#dots)"/><rect x="28" y="22" width="294" height="72" rx="6" fill="#fff" opacity=".9"/><rect x="72" y="118" width="206" height="62" rx="31" fill="#17121f"/><path d="M45 220 L72 190 L278 190 L305 220" fill="none" stroke="#17121f" stroke-width="4"/></g>
+</defs></svg>
+
+<!-- landing -->
+<section class="screen show" id="land">
+  <h1 class="headline">DEVELOP<br>YOUR SOUND</h1>
+  <div class="line"><svg id="lineSvg" viewBox="0 0 1100 360" aria-label="A film strip and two prints hang drying on a line">
+    <path d="M-40 22 Q550 58 1140 22" stroke="#5a3a30" stroke-width="2" fill="none"/>
+    <g class="sway"><rect x="160" y="22" width="12" height="28" rx="2" fill="#9a7458"/>
+      <rect x="112" y="44" width="108" height="300" fill="#2a1a12"/>
+      
+      <g id="sprk"></g>
+      <rect x="126" y="56" width="80" height="62" fill="#c98f5e" opacity=".55"/><rect x="126" y="124" width="80" height="62" fill="#c98f5e" opacity=".55"/><rect x="126" y="192" width="80" height="62" fill="#c98f5e" opacity=".55"/><rect x="126" y="260" width="80" height="62" fill="#c98f5e" opacity=".55"/>
+      <rect x="146" y="72" width="40" height="28" rx="4" fill="#2a1a12"/><path id="neg" d="M130 158 q10 -18 18 0 t18 0 t18 0 t18 0" fill="none" stroke="#2a1a12" stroke-width="3"/><rect x="140" y="204" width="52" height="38" fill="#2a1a12"/><circle cx="166" cy="291" r="14" fill="#2a1a12"/>
+      <text x="0" y="0" transform="translate(116 340) rotate(-90)" font-family="Inter" font-size="9" font-weight="600" fill="#d9923c" letter-spacing="2">GHOST 400  ▸ 12A</text></g>
+    <g class="sway b"><rect x="470" y="34" width="12" height="28" rx="2" fill="#9a7458"/>
+      <rect x="360" y="56" width="232" height="270" fill="#efe6d6"/><rect x="376" y="72" width="200" height="200" fill="#2b1916"/>
+      <g transform="translate(400 120) scale(.43)"><use href="#cass"/></g><g transform="translate(445 186)"><use href="#reel" transform="scale(.45)"/></g><g transform="translate(507 186)"><use href="#reel" transform="scale(.45)"/></g>
+      <text x="380" y="304" font-family="Caveat" font-size="22" fill="#5a3a30">side A, 1996</text></g>
+    <g class="sway c"><rect x="800" y="26" width="12" height="28" rx="2" fill="#9a7458"/>
+      <rect x="690" y="48" width="240" height="290" fill="#efe6d6"/><rect x="706" y="64" width="208" height="222" fill="#c99a85"/>
+      <g font-family="Courier Prime" font-size="15" fill="#3a1f18"><text x="722" y="100" font-family="Caveat" font-size="26">Dear you,</text><text x="722" y="136">If you can read</text><text x="722" y="160">this, the static</text><text x="722" y="184">carried my voice</text><text x="722" y="208">to you.</text></g>
+      <text x="710" y="318" font-family="Caveat" font-size="22" fill="#5a3a30">developed 10/31</text></g>
+  </svg></div>
+  <button class="pill enter" id="enter">ENTER</button>
+</section>
+
+<!-- choose -->
+<section class="screen" id="choose">
+  <div class="pair">
+    <button class="pick" id="goMake"><div class="obj"><div class="flip" id="flip">
+      <svg class="front" viewBox="0 0 420 300"><rect x="10" y="10" width="400" height="280" fill="var(--red)" filter="url(#rough)" transform="rotate(-3 210 150)"/><g transform="rotate(-3 210 150) translate(35 40)"><use href="#cass"/><text x="44" y="78" font-family="Anton" font-size="46" fill="var(--red)">A</text><text x="100" y="72" font-family="Caveat" font-size="34" fill="#17121f">to a friend</text><g transform="translate(118 149)"><use href="#reel" class="spin"/></g><g transform="translate(232 149)"><use href="#reel" class="spin"/></g></g></svg>
+      <svg class="back" viewBox="0 0 420 300"><rect x="10" y="10" width="400" height="280" fill="#e2d2b3" filter="url(#rough)" transform="rotate(3 210 150)"/><g transform="rotate(3 210 150) translate(35 40)"><use href="#cass"/><text x="44" y="78" font-family="Anton" font-size="46" fill="#17121f">B</text><g transform="rotate(-6 200 58)"><rect x="104" y="34" width="190" height="46" fill="none" stroke="var(--red)" stroke-width="4"/><text x="116" y="70" font-family="Anton" font-size="34" fill="var(--red)" letter-spacing="4">URGENT</text></g><g transform="translate(118 149)"><use href="#reel" class="spin"/></g><g transform="translate(232 149)"><use href="#reel" class="spin"/></g></g></svg>
+    </div></div><b>Make a tape</b></button>
+    <button class="pick" id="goPlay"><div class="obj"><svg viewBox="0 0 420 300"><rect x="10" y="20" width="400" height="270" fill="#e2d2b3" filter="url(#rough)" transform="rotate(3 210 150)"/><g transform="rotate(3 210 150)">
+      <path d="M140 70 Q210 30 280 70" fill="none" stroke="#17121f" stroke-width="8" stroke-linecap="round"/><line x1="330" y1="70" x2="370" y2="20" stroke="#17121f" stroke-width="5" stroke-linecap="round"/>
+      <rect x="40" y="70" width="340" height="190" rx="26" fill="#f3e9d6" stroke="#17121f" stroke-width="6"/><circle cx="105" cy="170" r="48" fill="#17121f"/><circle cx="105" cy="170" r="16" fill="var(--red)"/><circle cx="315" cy="170" r="48" fill="#17121f"/><circle cx="315" cy="170" r="16" fill="var(--red)"/>
+      <rect x="165" y="130" width="90" height="70" rx="6" fill="#2b1916"/><g transform="translate(190 168) scale(.4)"><use href="#reel" class="spin"/></g><g transform="translate(230 168) scale(.4)"><use href="#reel" class="spin"/></g>
+      <rect x="170" y="216" width="22" height="14" rx="3" fill="#17121f"/><rect x="199" y="216" width="22" height="14" rx="3" fill="var(--red)"/><rect x="228" y="216" width="22" height="14" rx="3" fill="#17121f"/></g></svg></div><b>Play a tape</b></button>
+  </div>
+</section>
+
+<!-- make -->
+<section class="screen" id="make">
+  <div class="mk" id="mk">
+    <div class="tabs"><button id="tA" aria-pressed="true">A · to a friend</button><button id="tB" aria-pressed="false">B · urgent</button></div>
+    <div class="sheet" id="sheetA">
+      <input id="to" placeholder="Dear …" aria-label="To"><textarea id="body" placeholder="Write your letter." aria-label="Letter" maxlength="800"></textarea>
+      <input id="from" class="sign" placeholder="— your name" aria-label="From">
+    </div>
+    <div class="telegram" id="sheetB" hidden>
+      <div class="stamp">URGENT</div>
+      <textarea id="msg" placeholder="Shelter open at Sayles Hall. Water and blankets until 10 pm." aria-label="Urgent message" maxlength="140"></textarea>
+    </div>
+    <button class="pill" id="complete">Complete</button>
+    <div class="result">
+      <svg class="cassBig" viewBox="0 0 420 300" aria-label="Your tape"><rect x="10" y="10" width="400" height="280" id="rback" fill="var(--red)" filter="url(#rough)" transform="rotate(-3 210 150)"/><g transform="rotate(-3 210 150) translate(35 40)"><use href="#cass"/><text id="rside" x="44" y="78" font-family="Anton" font-size="46" fill="var(--red)">A</text><text id="lbl" x="100" y="72" font-family="Caveat" font-size="32" fill="#17121f">to a friend</text><g transform="translate(118 149)"><use href="#reel" class="spin"/></g><g transform="translate(232 149)"><use href="#reel" class="spin"/></g></g></svg>
+      <div class="rings" id="rings"></div>
+      <div class="acts" id="acts"><button class="ico" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12l16-8-6 16-3-7z"/></svg></button><button class="ico" aria-label="Save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m-4-4 4 4 4-4M6 19h12"/></svg></button></div>
+      <button class="onair" id="onair" hidden>ON AIR</button>
+    </div>
+  </div>
+</section>
+
+<!-- play -->
+<section class="screen" id="play">
+  <div class="pw" id="pw">
+    <div class="letter"><div class="lin"><p class="to" id="pto"></p><p class="l" id="pbody"></p><p class="fr" id="pfr"></p></div></div>
+    <button class="save" id="save" aria-label="Save as image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m-4-4 4 4 4-4M6 19h12"/></svg></button>
+    <div class="radio">
+      <button class="power" id="power" aria-label="Turn on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></button>
+      <svg class="box" viewBox="0 0 600 340" aria-label="A tape player">
+        <defs><pattern id="grille" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r="2" fill="#17121f"/></pattern></defs>
+        <line x1="512" y1="70" x2="584" y2="-46" stroke="#17121f" stroke-width="7" stroke-linecap="round"/><line x1="512" y1="70" x2="584" y2="-46" stroke="#b9a587" stroke-width="2.5" stroke-linecap="round"/><circle cx="586" cy="-49" r="8" fill="var(--red)" stroke="#17121f" stroke-width="4"/>
+        <rect x="150" y="44" width="24" height="26" rx="5" fill="#17121f"/><rect x="426" y="44" width="24" height="26" rx="5" fill="#17121f"/>
+        <path d="M162 50 Q162 16 200 16 L400 16 Q438 16 438 50" fill="none" stroke="#17121f" stroke-width="16" stroke-linecap="round"/>
+        <path d="M162 50 Q162 16 200 16 L400 16 Q438 16 438 50" fill="none" stroke="#f3e9d6" stroke-width="5" stroke-linecap="round"/>
+        <rect x="74" y="318" width="70" height="20" rx="6" fill="#17121f"/><rect x="456" y="318" width="70" height="20" rx="6" fill="#17121f"/>
+        <rect x="30" y="68" width="560" height="270" rx="36" fill="#17121f"/>
+        <rect x="20" y="58" width="560" height="270" rx="36" fill="#f3e9d6" stroke="#17121f" stroke-width="8"/><rect x="20" y="58" width="560" height="270" rx="36" fill="url(#dots)"/>
+        <path d="M24 112 V96 Q24 62 58 62 H542 Q576 62 576 96 V112 Z" fill="#e2d2b3"/><line x1="24" y1="112" x2="576" y2="112" stroke="#17121f" stroke-width="4"/>
+        <rect x="64" y="76" width="96" height="22" rx="5" fill="#17121f"/><g fill="#f3e9d6"><circle cx="80" cy="87" r="3"/><circle cx="96" cy="87" r="3"/><circle cx="112" cy="87" r="3"/></g><rect x="124" y="82" width="28" height="10" rx="3" fill="var(--red)"/>
+        <rect x="440" y="76" width="96" height="22" rx="5" fill="#17121f"/><g class="tuner"><g stroke="#f3e9d6" stroke-width="2"><line x1="452" y1="80" x2="452" y2="88"/><line x1="464" y1="80" x2="464" y2="85"/><line x1="476" y1="80" x2="476" y2="88"/><line x1="488" y1="80" x2="488" y2="85"/><line x1="500" y1="80" x2="500" y2="88"/><line x1="512" y1="80" x2="512" y2="85"/><line x1="524" y1="80" x2="524" y2="88"/></g><line class="needle" x1="470" y1="78" x2="470" y2="96" stroke="var(--red)" stroke-width="3"/></g>
+        <g class="spk"><circle cx="118" cy="214" r="82" fill="#17121f"/><circle cx="118" cy="214" r="70" fill="#f3e9d6"/><circle cx="118" cy="214" r="70" fill="url(#grille)"/><circle cx="118" cy="214" r="34" fill="#17121f"/><circle cx="118" cy="214" r="26" fill="var(--red)"/><circle cx="118" cy="214" r="9" fill="#17121f"/></g>
+        <g class="spk"><circle cx="482" cy="214" r="82" fill="#17121f"/><circle cx="482" cy="214" r="70" fill="#f3e9d6"/><circle cx="482" cy="214" r="70" fill="url(#grille)"/><circle cx="482" cy="214" r="34" fill="#17121f"/><circle cx="482" cy="214" r="26" fill="var(--red)"/><circle cx="482" cy="214" r="9" fill="#17121f"/></g>
+        <g fill="#17121f"><circle cx="46" cy="132" r="4"/><circle cx="554" cy="132" r="4"/><circle cx="46" cy="306" r="4"/><circle cx="554" cy="306" r="4"/></g>
+        <rect x="208" y="122" width="184" height="136" rx="14" fill="#17121f"/>
+        <rect x="218" y="130" width="164" height="120" rx="10" fill="#2b1916"/>
+        <g><rect x="232" y="272" width="22" height="24" rx="4" fill="#17121f"/><rect x="260" y="272" width="22" height="24" rx="4" fill="#17121f"/><rect x="288" y="272" width="24" height="24" rx="4" fill="var(--red)" stroke="#17121f" stroke-width="3"/><rect x="318" y="272" width="22" height="24" rx="4" fill="#17121f"/><rect x="346" y="272" width="22" height="24" rx="4" fill="#17121f"/></g>
+        <text x="300" y="316" text-anchor="middle" font-family="Anton" font-size="14" letter-spacing="3" fill="#17121f">GHOST·TAPE  GT-1</text>
+        <g class="incass"><g transform="translate(232 150) scale(.39)"><use href="#cass"/></g><g transform="translate(278 208) scale(.36)"><use href="#reel" class="spin2"/></g><g transform="translate(322.5 208) scale(.36)"><use href="#reel" class="spin2"/></g></g>
+        <rect x="218" y="130" width="164" height="120" rx="10" fill="rgba(255,255,255,.1)" stroke="#17121f" stroke-width="5"/>
+        <g id="handG">
+          <g id="handCass"><g transform="translate(232 150) scale(.39)"><use href="#cass"/></g><g transform="translate(278 208)"><use href="#reel" transform="scale(.36)"/></g><g transform="translate(322.5 208)"><use href="#reel" transform="scale(.36)"/></g></g>
+          <g id="handOnly" stroke="#17121f" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M488 196 C540 190 600 210 1200 230" fill="none" stroke="#17121f" stroke-width="30"/>
+            <path d="M488 196 C540 190 600 210 1200 230" fill="none" stroke="var(--red)" stroke-width="21"/>
+            <rect x="452" y="166" width="40" height="64" rx="12" fill="#fbf6ec"/>
+            <path d="M462 182 h22 M462 198 h22 M462 214 h22" fill="none" stroke-width="3"/>
+            <path d="M386 168 C392 150 430 148 452 166 L456 230 C432 248 396 246 386 228 Z" fill="#fbf6ec"/>
+            <path d="M408 190 q8 -2 16 0 M408 202 q8 -2 16 0 M408 214 q8 -2 16 0" fill="none" stroke-width="3"/>
+            <path d="M398 162 C384 140 360 134 352 144 C346 154 362 164 380 172" fill="#fbf6ec"/>
+            <rect x="346" y="172" width="54" height="19" rx="9.5" fill="#fbf6ec"/>
+            <rect x="342" y="191" width="58" height="19" rx="9.5" fill="#fbf6ec"/>
+            <rect x="346" y="210" width="54" height="19" rx="9.5" fill="#fbf6ec"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<div class="tint"></div><div class="torch"></div><div class="grain"></div>
+<svg id="lamp" viewBox="0 0 46 46" aria-hidden="true"><g transform="rotate(-40 23 23)"><rect x="17" y="16" width="12" height="26" rx="3" fill="#2a1a16" stroke="#6a4a42"/><path d="M14 6 L32 6 L29 16 L17 16 Z" fill="#3a2420" stroke="#6a4a42"/><rect x="14" y="3" width="18" height="4" rx="1" fill="#ff6a50"/></g></svg>
+<div class="note">prototype · decoding simulated</div>
+
+<script>
+{
+const $=id=>document.getElementById(id),root=document.documentElement,B=document.body,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+$('sprk').innerHTML=Array.from({length:15},(_,i)=>`<rect x="115" y="${50+i*20}" width="7" height="10" rx="1" fill="#0c0705"/><rect x="210" y="${50+i*20}" width="7" height="10" rx="1" fill="#0c0705"/>`).join('');
+const fitLine=()=>$('lineSvg').setAttribute('viewBox',innerWidth<700?'96 14 852 336':'0 0 1100 360');fitLine();addEventListener('resize',fitLine);
+/* torch */
+let px=innerWidth*.5,py=innerHeight*.4,tx=px,ty=py,last=-1e9;root.style.setProperty('--r',Math.max(150,Math.min(innerWidth,innerHeight)*.28)+'px');
+const mv=e=>{tx=e.clientX;ty=e.clientY;last=performance.now()};addEventListener('pointermove',mv,{passive:true});addEventListener('pointerdown',mv,{passive:true});
+/* nav */
+let cur='land';const go=id=>{document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('show',s.id===id));$('back').hidden=id==='land';cur=id;B.classList.toggle('lit',id!=='land');B.classList.remove('fixed');if(id==='play')resetPlay()};
+/* auto flip A/B */
+let side='A';const flip=$('flip');setInterval(()=>{if(cur!=='choose')return;side=side==='A'?'B':'A';flip.classList.toggle('b',side==='B')},2800);
+$('enter').onclick=()=>go('choose');$('goMake').onclick=()=>{go('make');setSide(side)};$('goPlay').onclick=()=>go('play');$('home').onclick=()=>go('land');$('back').onclick=()=>go(cur==='choose'?'land':'choose');
+/* sound */
+let ac;const ghost=s=>{try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.connect(g);g.connect(ac.destination);g.gain.value=.04;o.frequency.setValueAtTime(1000,n);o.frequency.linearRampToValueAtTime(3500,n+.4);[0,3,0,3,1,2,1,2].forEach((k,i)=>o.frequency.setValueAtTime([1175,1475,1750,2350][k],n+.5+i*.2));for(let i=0;i<(s-2.4)*25;i++)o.frequency.setValueAtTime(1500+100*((Math.random()*16)|0),n+2.2+i*.04);g.gain.setValueAtTime(.04,n+s-.3);g.gain.linearRampToValueAtTime(0,n+s);o.start();o.stop(n+s+.05)}catch(e){}};
+/* make */
+const mk=$('mk');let mside='A';
+const setSide=x=>{mside=x;$('sheetA').hidden=x!=='A';$('sheetB').hidden=x!=='B';$('tA').setAttribute('aria-pressed',x==='A');$('tB').setAttribute('aria-pressed',x==='B');mk.classList.remove('done','airing')};
+$('tA').onclick=()=>setSide('A');$('tB').onclick=()=>setSide('B');
+const body=$('body');body.oninput=()=>{body.style.height='auto';body.style.height=body.scrollHeight+'px'};
+$('rings').innerHTML='<i></i><i style="animation-delay:-.8s"></i><i style="animation-delay:-1.6s"></i>';
+$('complete').onclick=()=>{
+  const field=mside==='A'?body:$('msg');if(!field.value.trim()){field.focus();return}
+  const to=$('to').value.trim().replace(/^dear\s*/i,'').replace(/[,.…]+$/,'');
+  $('rside').textContent=mside;$('rside').setAttribute('fill',mside==='A'?'var(--red)':'#17121f');$('rback').setAttribute('fill',mside==='A'?'var(--red)':'#e2d2b3');
+  $('lbl').textContent=mside==='A'?(to?'to '+to.slice(0,16):'to a friend'):'URGENT';$('lbl').setAttribute('font-family',mside==='A'?'Caveat':'Anton');$('lbl').setAttribute('fill',mside==='A'?'#17121f':'var(--red)');
+  $('onair').hidden=mside!=='B';
+  mk.classList.add('folded');ghost(4);setTimeout(()=>{mk.classList.add('done');mk.classList.remove('folded')},reduced?0:900)};
+let airing=0,airT;$('onair').onclick=()=>{airing=!airing;mk.classList.toggle('airing',airing);clearInterval(airT);if(airing){ghost(6);airT=setInterval(()=>ghost(6),7000)}};
+/* play */
+const pw=$('pw'),G=[],CH='abcdefghijklmnopqrstuvwxyz';
+const fill=(el,s)=>{for(const c of s){const sp=document.createElement('span');sp.className='g';sp.textContent=c;el.append(sp);G.push({el:sp,c,conf:0,r:.03+Math.random()*.08})}};
+fill($('pto'),'Dear you,');fill($('pbody'),'If you can read this, the static carried my voice to you. I made this tape on the last night of October. Play it again sometime, and I will be there.');fill($('pfr'),'— a ghost');
+const paint=()=>G.forEach(g=>{g.el.style.setProperty('--o',g.conf.toFixed(2));g.el.style.setProperty('--b',(6*(1-g.conf)).toFixed(1)+'px');g.el.textContent=(g.c!==' '&&g.conf>.05&&g.conf<.65&&Math.random()<.25)?CH[(Math.random()*26)|0]:g.c});
+let printing=0,t0=0,timers=[];
+const resetPlay=()=>{timers.forEach(clearTimeout);timers=[];printing=0;pw.className='pw';B.classList.remove('fixed');G.forEach(g=>g.conf=0);paint()};paint();
+const at=(ms,f)=>timers.push(setTimeout(f,reduced?0:ms));
+$('power').onclick=()=>{if(pw.classList.contains('on'))return resetPlay();resetPlay();pw.classList.add('on');
+  /* prototype: the ghost track is 'heard' from another device after a few seconds */
+  at(3500,()=>pw.classList.add('handin'));at(4400,()=>pw.classList.add('loaded'));at(4700,()=>{pw.classList.remove('handin');pw.classList.add('handout')});
+  at(5800,()=>{pw.classList.add('printing');printing=1;t0=performance.now()})};
+/* frame */
+const frame=t=>{
+  if(cur==='land'){if(t-last>2500){tx=innerWidth*(.5+.32*Math.sin(t/3100));ty=innerHeight*(.42+.22*Math.sin(t/2300+1))}px+=(tx-px)*.12;py+=(ty-py)*.12;root.style.setProperty('--x',px+'px');root.style.setProperty('--y',py+'px');$('lamp').style.setProperty('--x',px+'px');$('lamp').style.setProperty('--y',py+'px')}
+  if(cur==='play'&&printing){const p=(t-t0)/9000;G.forEach(g=>g.conf=Math.min(1,g.conf+g.r*Math.random()*(p>.4?1.6:.8)));paint();if(p>=1){printing=0;G.forEach(g=>g.conf=1);paint();pw.classList.remove('on');B.classList.add('fixed');setTimeout(()=>pw.classList.add('gone'),900)}}
+  requestAnimationFrame(frame)};
+reduced?0:requestAnimationFrame(frame);
+}
+</script>
+</html>

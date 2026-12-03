@@ -22,6 +22,11 @@ export const nav = {
   receive: 'Receive',
   compose: 'Send a tape',
   broadcast: 'Broadcast',
+  back: '← back',
+  logoLabel: 'Ghost Tape, home',
+  logoLeft: 'GHOST',
+  logoSlash: '/',
+  logoRight: 'TAPE',
   notFound: 'That page does not exist. Taking you home.',
   offlineReady: 'Ready to use offline',
   updateAvailable: 'A new version is ready.',
@@ -39,6 +44,29 @@ export const receive = {
   fileAccept: 'audio/*,.wav,.mp3,.m4a',
 } as const;
 
+/** Landing (`/`): the dark darkroom. */
+export const landing = {
+  heading: 'Develop your sound',
+  headlineTop: 'DEVELOP',
+  headlineBottom: 'YOUR SOUND',
+  enter: 'ENTER',
+  lineLabel: 'A film strip and two prints hang drying on a line',
+  edgePrint: (film: number, frame: string): string => `GHOST ${film}  ▸ ${frame}`,
+  caption: (year: number): string => `side A, ${year}`,
+  letterGreeting: 'Dear you,',
+  letterLines: ['If you can read', 'this, the static', 'carried my voice', 'to you.'],
+  letterCaption: (month: number, day: number): string => `developed ${month}/${day}`,
+} as const;
+/** Choice screen (`/start`): make a tape or play one. */
+export const start = {
+  heading: 'Choose',
+  makeTape: 'Make a tape',
+  playTape: 'Play a tape',
+  sideA: 'A',
+  labelA: 'to a friend',
+  sideB: 'B',
+  stamp: 'URGENT',
+} as const;
 export const home = {
   heading: 'Ghost Tape',
   intro: 'Somewhere in this static, someone left you a letter. Play it out loud and watch it develop.',

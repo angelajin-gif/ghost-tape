@@ -15,6 +15,20 @@
   --cs-rule: #5E5143;
   --cs-accent: #9E2A16;
   --cs-shell: #2B2724;
+  /* Redesign palette and type */
+  --gt-wall: #0c0707;
+  --gt-red: #ff4a2e;
+  --gt-paper: #f3e9d6;
+  --gt-paper2: #e2d2b3;
+  --gt-ink: #17121f;
+  --gt-text: #f6efe4;
+  --gt-mute: #a58f86;
+  --gt-amber: #d9923c;
+  --font-display: Anton, Impact, sans-serif;
+  --font-hand: "Patrick Hand", "Comic Sans MS", cursive;
+  --font-label: Caveat, "Comic Sans MS", cursive;
+  --font-type: "Courier Prime", "Courier New", monospace;
+  --font-ui: Inter, system-ui, sans-serif;
   /* Typeface */
   --font-serif: "EB Garamond", Georgia, "Times New Roman", serif;
   /* Type scale */

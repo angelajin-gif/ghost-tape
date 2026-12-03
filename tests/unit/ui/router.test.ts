@@ -52,11 +52,11 @@ describe('unmount hooks (R30.7)', () => {
   it('unmounts the old route synchronously when a nav link is activated', async () => {
     setup('/receive');
     await router!.start();
-    document.querySelector<HTMLAnchorElement>('nav a[href="/compose"]')!.click();
+    document.querySelector<HTMLAnchorElement>('nav a[href="/start"]')!.click();
     expect(log).toEqual(['mount receive', 'unmount receive']);
     await tick();
-    expect(log).toEqual(['mount receive', 'unmount receive', 'mount compose']);
-    expect(window.location.pathname).toBe('/compose');
+    expect(log).toEqual(['mount receive', 'unmount receive', 'mount start']);
+    expect(window.location.pathname).toBe('/start');
   });
 
   it('unmounts on back and on forward', async () => {

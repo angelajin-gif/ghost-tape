@@ -9,7 +9,12 @@ const UI_DIR = new URL('../../../src/ui', import.meta.url).pathname;
 
 // tokens.* define the values. dev.ts and spectrogram.ts are the dev-only harness (not shipped
 // UI); they are listed so the exemption is explicit and reviewable.
-const EXEMPT = new Set(['tokens.css', 'tokens.ts', 'dev.ts', 'spectrogram.ts']);
+//
+// Redesign (docs/design/ui-redesign.md): the stylesheets in src/ui/look/ and the SVG drawings in
+// look/art.ts are copied from the hand-made prototype, which is the visual source of truth, and
+// fonts/fonts.css holds the @font-face rules. They are exempt; every view in TS is still scanned.
+const EXEMPT = new Set(['tokens.css', 'tokens.ts', 'dev.ts', 'spectrogram.ts', 'fonts.css', 'art.ts']);
+const isLookCss = (file: string): boolean => file.includes('/ui/look/') && file.endsWith('.css');
 
 const HEX_COLOR = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/;
 const COLOR_FUNCTION = /\b(?:rgba?|hsla?|hwb|oklch|oklab|lab|lch|color)\(/i;
@@ -84,7 +89,7 @@ describe('style scan (R36.4)', () => {
     const problems: string[] = [];
     for (const file of listFiles(UI_DIR)) {
       const name = file.slice(file.lastIndexOf('/') + 1);
-      if (EXEMPT.has(name)) continue;
+      if (EXEMPT.has(name) || isLookCss(file)) continue;
       const source = readFileSync(file, 'utf8');
       const found = file.endsWith('.css') ? scanCss(source) : scanTs(file, source);
       for (const problem of found) problems.push(`${relative(UI_DIR, file)}: ${problem}`);

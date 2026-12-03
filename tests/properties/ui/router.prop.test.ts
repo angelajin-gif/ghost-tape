@@ -6,11 +6,11 @@ import { matchRoute } from '../../../src/ui/router';
 import { ROUTES } from '../../../src/ui/routes';
 import { fcUi } from '../../support/uiRuns';
 
-const PATHS = ['/', '/receive', '/compose', '/play', '/broadcast'];
+const PATHS = ['/', '/start', '/receive', '/compose', '/play', '/broadcast'];
 const trimmed = (p: string): string => p.replace(/\/+$/, '') || '/';
 
 describe('P25 matchRoute', () => {
-  it('the route table has exactly the five design paths', () => {
+  it('the route table has exactly the six design paths', () => {
     expect(ROUTES.map((r) => r.path)).toEqual(PATHS);
   });
 
@@ -36,7 +36,7 @@ describe('P25 matchRoute', () => {
     );
   });
 
-  it('is notFound for every path other than the five (and /index.html, which is home)', () => {
+  it('is notFound for every path other than the six (and /index.html, which is home)', () => {
     fc.assert(
       fc.property(fc.string({ unit: 'binary' }), (path) => {
         const t = trimmed(path);
@@ -55,7 +55,7 @@ describe('P25 matchRoute', () => {
     );
   });
 
-  it('maps each of the five paths to its own route and /index.html to home', () => {
+  it('maps each of the six paths to its own route and /index.html to home', () => {
     expect(PATHS.map((p) => matchRoute(p).id)).toEqual(ROUTES.map((r) => r.id));
     expect(matchRoute('/index.html')).toEqual({ id: 'home', notFound: false });
   });

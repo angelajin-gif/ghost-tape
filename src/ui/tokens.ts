@@ -83,6 +83,25 @@ export const REDUCED_MOTION_MAX_MS = 200;
 
 export const FONT_FAMILY = '"EB Garamond", Georgia, "Times New Roman", serif';
 
+/**
+ * Redesign palette and type (docs/design/ui-redesign.md): the safelight-red room, cream paper and ink,
+ * and the five families. The families are loaded from src/ui/fonts/fonts.css.
+ */
+export const REDESIGN = {
+  'gt-wall': '#0c0707',
+  'gt-red': '#ff4a2e',
+  'gt-paper': '#f3e9d6',
+  'gt-paper2': '#e2d2b3',
+  'gt-ink': '#17121f',
+  'gt-text': '#f6efe4',
+  'gt-mute': '#a58f86',
+  'gt-amber': '#d9923c',
+  'font-display': 'Anton, Impact, sans-serif',
+  'font-hand': '"Patrick Hand", "Comic Sans MS", cursive',
+  'font-label': 'Caveat, "Comic Sans MS", cursive',
+  'font-type': '"Courier Prime", "Courier New", monospace',
+  'font-ui': 'Inter, system-ui, sans-serif',
+} as const;
 const withUnit = <K extends string>(table: Readonly<Record<K, number>>, unit: string): Record<string, string> => {
   const out: Record<string, string> = {};
   for (const key of Object.keys(table) as K[]) out[key] = `${table[key]}${unit}`;
@@ -92,6 +111,7 @@ const withUnit = <K extends string>(table: Readonly<Record<K, number>>, unit: st
 /** Custom property name (without the leading `--`) to its CSS value. Mirrors the `:root` block of tokens.css. */
 export const TOKENS: Readonly<Record<string, string>> = {
   ...COLORS,
+  ...REDESIGN,
   'font-serif': FONT_FAMILY,
   ...withUnit(FONT_SIZES_PX, 'px'),
   ...withUnit(SPACING_PX, 'px'),

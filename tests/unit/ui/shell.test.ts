@@ -33,19 +33,22 @@ describe('shell on every route', () => {
     expect(h1s).toHaveLength(1);
     expect(h1s[0]!.textContent).toBe(heading);
     expect(root.querySelectorAll('main')).toHaveLength(1);
+    // No navigation beyond the logo and "← back" (redesign): the back link is hidden on the landing.
     const nav = root.querySelector('nav')!;
     expect(nav.getAttribute('aria-label')).toBe(copy.nav.label);
-    const labels = Array.from(nav.querySelectorAll('a'), (a) => a.textContent);
-    expect(labels).toContain(copy.nav.receive);
-    expect(labels).toContain(copy.nav.compose);
+    expect(root.querySelector<HTMLAnchorElement>('.lk-logo')!.getAttribute('href')).toBe('/');
+    const back = root.querySelector<HTMLAnchorElement>('.lk-back')!;
+    expect(back.hidden).toBe(path === '/');
+    expect(back.getAttribute('href')).toBe(path === '/start' ? '/' : '/start');
+    expect(root.firstElementChild!.classList.contains('lit')).toBe(path !== '/');
     expect(root.querySelector('.gt-notice')!.hasAttribute('hidden')).toBe(true);
     expect(window.location.pathname).toBe(path);
   });
 
-  it('marks the current route in the nav', async () => {
+  it('shows the back link only on inner screens and lights the room there', async () => {
     await open('/receive');
-    const current = Array.from(root.querySelectorAll('nav a[aria-current="page"]'), (a) => a.textContent);
-    expect(current).toEqual([copy.nav.receive]);
+    expect(root.querySelector<HTMLElement>('.lk-back')!.hidden).toBe(false);
+    expect(root.firstElementChild!.classList.contains('is-home')).toBe(false);
   });
 
   it('exposes one polite live region and the offline and update slots', async () => {
@@ -66,7 +69,7 @@ describe('shell on every route', () => {
 describe('not-found notice', () => {
   it('shows home, the notice and the nav, replaces the URL and announces once', async () => {
     await open('/nowhere');
-    expect(root.querySelector('h1')!.textContent).toBe(copy.home.heading);
+    expect(root.querySelector('h1')!.textContent).toBe(copy.landing.heading);
     const notice = root.querySelector<HTMLElement>('.gt-notice')!;
     expect(notice.hidden).toBe(false);
     expect(notice.textContent).toBe(copy.nav.notFound);

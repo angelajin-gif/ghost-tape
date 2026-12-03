@@ -2,6 +2,7 @@
 // reduced-motion store named in design.md join this file in their own tasks.
 import './tokens.css';
 import './shell.css';
+import './look/look.css';
 import { createRouter, type Router } from './router';
 import { createShell, type Shell } from './shell';
 

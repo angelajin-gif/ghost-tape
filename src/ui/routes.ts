@@ -1,9 +1,9 @@
 // Route table: exactly five routes [R30.1]. Paths are from design.md section 8 (D1).
 // Home is in the first-load chunk; the other four are lazy import() boundaries [R33.6].
 import * as copy from './copy';
-import { route as homeRoute } from './pages/home';
+import { route as landingRoute } from './pages/landing';
 
-export type RouteId = 'home' | 'receive' | 'compose' | 'player' | 'broadcast';
+export type RouteId = 'home' | 'start' | 'receive' | 'compose' | 'player' | 'broadcast';
 
 /** What the router hands a page: the shell's live region and in-app navigation. */
 export interface RouteContext {
@@ -25,7 +25,8 @@ export interface RouteDef {
 }
 
 export const ROUTES: readonly RouteDef[] = [
-  { id: 'home', path: '/', heading: copy.home.heading, loader: () => Promise.resolve(homeRoute) },
+  { id: 'home', path: '/', heading: copy.landing.heading, loader: () => Promise.resolve(landingRoute) },
+  { id: 'start', path: '/start', heading: copy.start.heading, loader: () => import('./pages/start').then((m) => m.route) },
   { id: 'receive', path: '/receive', heading: copy.receive.heading, loader: () => import('./pages/receive').then((m) => m.route) },
   { id: 'compose', path: '/compose', heading: copy.compose.heading, loader: () => import('./pages/compose').then((m) => m.route) },
   { id: 'player', path: '/play', heading: copy.player.heading, loader: () => import('./pages/player').then((m) => m.route) },
