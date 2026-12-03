@@ -35,7 +35,7 @@ export const nav = {
 } as const;
 
 export const receive = {
-  heading: 'Receive a tape',
+  heading: 'Play a tape',
   intro: 'Listen to a ghost track from another device, or open one from an audio file.',
   /** R12.5: the notice plus the formats the browser can usually read. */
   fileUnreadable: 'That file could not be read as audio. Try a WAV, MP3 or M4A file.',
@@ -66,6 +66,16 @@ export const start = {
   labelA: 'to a friend',
   sideB: 'B',
   stamp: 'URGENT',
+} as const;
+/** The radio (`/receive`): one power button, a cassette window, the paper it prints. */
+export const radio = {
+  label: 'A tape player',
+  brand: (model: number): string => `GHOST·TAPE  GT-${model}`,
+  powerOn: 'Turn on',
+  powerOff: 'Turn off',
+  openFile: 'Open a sound file',
+  /** The signature as printed: a dash before the name unless the sender typed one. */
+  signature: (from: string): string => (/^[—–-]/.test(from) ? from : `— ${from}`),
 } as const;
 export const home = {
   heading: 'Ghost Tape',

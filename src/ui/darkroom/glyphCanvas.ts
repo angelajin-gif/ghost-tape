@@ -30,6 +30,7 @@ export interface Cell {
 /** Cell rectangles of a sheet, in CSS px. Pure: the canvas needs no DOM measurement. */
 export function cellsForSheet(sheet: Sheet): readonly Cell[] {
   const cells: Cell[] = [];
+  if (sheet.layout === 'letter') return sheet.cellList;
   if (sheet.layout !== 'jcard') {
     for (let i = 0; i < sheet.cells; i++) {
       const col = i % sheet.cols;
@@ -113,6 +114,8 @@ export interface GlyphCanvas {
   draw(input: GlyphDrawInput): void;
   /** Drops cached sprites and redraws everything (fonts loaded, pixel ratio changed). */
   clearCache(): void;
+  /** Typeface and ink colour of the glyphs (default: the Darkroom's own). The cache is dropped when either changes. */
+  setStyle(style: { readonly fontFamily?: string; readonly ink?: string }): void;
   dispose(): void;
   readonly stats: { readonly sprites: number; readonly cellsDrawn: number; readonly frames: number };
 }
@@ -137,6 +140,8 @@ export function createGlyphCanvas(options: GlyphCanvasOptions): GlyphCanvas {
   let shownConf = new Float32Array(0); // confidence drawn for each payload position before the Fixing moment
   let fromConf: Float32Array | undefined; // snapshot taken when the Fixing moment starts
   let dpr = getDpr();
+  let fontFamily: string = FONT_FAMILY;
+  let ink: string = COLORS['dr-ink'];
   let allDirty = true;
   const stats = { sprites: 0, cellsDrawn: 0, frames: 0 };
 
@@ -161,10 +166,10 @@ export function createGlyphCanvas(options: GlyphCanvasOptions): GlyphCanvas {
     if (sctx) {
       const fontPx = Math.min(w / CELL_WIDTH_EM, h / CELL_HEIGHT_EM);
       sctx.scale(surface.width / w, surface.height / h);
-      sctx.font = `${fontPx}px ${FONT_FAMILY}`;
+      sctx.font = `${fontPx}px ${fontFamily}`;
       sctx.textAlign = 'center';
       sctx.textBaseline = 'middle';
-      sctx.fillStyle = COLORS['dr-ink'];
+      sctx.fillStyle = ink;
       // Not every browser supports a canvas filter; without it the Glyph is drawn sharp and the
       // opacity step still carries confidence.
       if (level > 0 && 'filter' in sctx) {
@@ -186,7 +191,7 @@ export function createGlyphCanvas(options: GlyphCanvasOptions): GlyphCanvas {
     const x = cell.x + ((hash & 0xffff) / 0xffff) * (cell.w - size);
     const y = cell.y + (((hash >>> 16) & 0xffff) / 0xffff) * (cell.h - size);
     ctx.globalAlpha = opacity;
-    ctx.fillStyle = COLORS['dr-ink'];
+    ctx.fillStyle = ink;
     ctx.fillRect(x, y, size, size);
   };
 
@@ -216,6 +221,15 @@ export function createGlyphCanvas(options: GlyphCanvasOptions): GlyphCanvas {
       allDirty = true;
     },
     clearCache() {
+      sprites.clear();
+      allDirty = true;
+    },
+    setStyle(style) {
+      const nextFont = style.fontFamily ?? fontFamily;
+      const nextInk = style.ink ?? ink;
+      if (nextFont === fontFamily && nextInk === ink) return;
+      fontFamily = nextFont;
+      ink = nextInk;
       sprites.clear();
       allDirty = true;
     },

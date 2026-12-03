@@ -1,0 +1,330 @@
+/* The radio (/receive): boombox, hand and cassette, the paper that prints out of its top, the fixing
+   light. Copied from docs/design/prototype.html ("play v2", the hand, "precision pass"). Exempt from the
+   style scan. */
+.gt-receive {
+  width: min(620px, 100%);
+  align-self: start;
+  justify-self: center;
+}
+.pw {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding-top: 16vh;
+  transition: padding-top 2s;
+}
+.pw.printing,
+.pw.fixed {
+  padding-top: 2vh;
+}
+.pw .letter {
+  width: 72%;
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.6s linear;
+}
+.pw.fixed .letter,
+.pw.gone .letter {
+  max-height: none;
+}
+.lin {
+  position: relative;
+  background-color: #dcb9a3;
+  color: var(--gt-ink);
+  padding: 34px 30px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+  background-image: repeating-linear-gradient(transparent 0 26px, rgba(120, 80, 60, 0.32) 26px 27px, transparent 27px 34px);
+  background-origin: content-box;
+  background-clip: padding-box;
+  transition: background-color 1.4s;
+}
+.pw.fixed .lin {
+  background-color: var(--gt-paper);
+}
+.lin .inner {
+  position: relative;
+}
+.lin canvas {
+  display: block;
+}
+.lin canvas[hidden] {
+  display: none;
+}
+.lin .final[hidden] {
+  display: none;
+}
+.lin .final p {
+  margin: 0;
+  font: 22px/34px var(--font-hand);
+  overflow-wrap: anywhere;
+}
+.lin .final .to {
+  font-size: 26px;
+}
+.lin .final .l {
+  white-space: pre-wrap;
+}
+.lin .final .fr {
+  text-align: right;
+  margin-top: 34px;
+}
+.lin .final .sg.first {
+  margin-top: 34px;
+}
+/* Side B prints on the yellow telegram slip with the URGENT stamp, no rules. */
+.lin.telegram {
+  background-color: #efe2b8;
+  background-image: none;
+  padding: 26px 30px;
+  border: 2px dashed rgba(23, 18, 31, 0.35);
+}
+.pw.fixed .lin.telegram {
+  background-color: #efe2b8;
+}
+.lin .print-stamp {
+  display: none;
+}
+.lin.telegram .print-stamp {
+  display: block;
+  position: absolute;
+  right: 18px;
+  top: -18px;
+  transform: rotate(8deg);
+  font: 28px var(--font-display);
+  letter-spacing: 0.18em;
+  color: var(--gt-red);
+  border: 4px solid var(--gt-red);
+  padding: 2px 12px;
+  background: #efe2b8;
+}
+.lin.telegram .final p {
+  font: 600 22px/32px var(--font-type);
+  text-transform: uppercase;
+}
+.pw .status {
+  margin: 10px 0 0;
+  font: 600 22px var(--font-label);
+  color: var(--gt-paper);
+  text-align: center;
+}
+.pw .status[hidden] {
+  display: none;
+}
+.pw .status.done {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.pw .notice,
+.pw .radio-msg {
+  margin: 6px 0 0;
+  font: 600 22px var(--font-label);
+  color: var(--gt-paper);
+  text-align: center;
+}
+.pw .notice[hidden],
+.pw .radio-msg[hidden] {
+  display: none;
+}
+.pw .notice.show {
+  animation: notice-out 6s forwards;
+}
+@keyframes notice-out {
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* the radio itself */
+.pw .radio {
+  position: relative;
+  width: 100%;
+  transition: transform 1.4s cubic-bezier(0.6, 0, 0.4, 1), opacity 1.2s;
+}
+.pw .radio[hidden] {
+  display: none;
+}
+.pw.gone .radio {
+  transform: translateY(120%);
+  opacity: 0;
+}
+.pw .box {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+.pw .power {
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  transform: translateX(-50%);
+  z-index: 3;
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  border: 6px solid var(--gt-ink);
+  background: var(--gt-red);
+  color: var(--gt-paper);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 0 var(--gt-ink);
+  transition: transform 0.1s, box-shadow 0.1s;
+  padding: 0;
+}
+.pw .power svg {
+  width: 30px;
+  height: 30px;
+}
+.pw .power:active,
+.pw.on .power {
+  transform: translate(-50%, 5px);
+  box-shadow: 0 1px 0 var(--gt-ink);
+}
+.pw.on .power {
+  background: #7cff8a;
+  color: var(--gt-ink);
+}
+.pw .power:focus-visible,
+.pw .open-file:focus-visible,
+.pw .save:focus-visible {
+  outline: 3px solid var(--gt-paper);
+  outline-offset: 3px;
+}
+.pw .open-file {
+  position: absolute;
+  left: 30%;
+  top: 21.6%;
+  width: 5.8%;
+  min-width: 26px;
+  aspect-ratio: 1;
+  z-index: 3;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--gt-ink);
+  background: var(--gt-paper2);
+  color: var(--gt-ink);
+  display: grid;
+  place-items: center;
+}
+.pw .open-file svg {
+  width: 62%;
+  height: 62%;
+}
+.pw .open-file:hover {
+  background: var(--gt-paper);
+}
+.pw.signal:not(.fixed) .spk {
+  animation: thump 0.35s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes thump {
+  50% {
+    transform: scale(1.04);
+  }
+}
+.pw .needle {
+  transition: transform 2s ease-in-out;
+}
+.pw.on .needle {
+  animation: tune 3.2s ease-in-out infinite;
+}
+@keyframes tune {
+  0% {
+    transform: translateX(0);
+  }
+  35% {
+    transform: translateX(44px);
+  }
+  55% {
+    transform: translateX(30px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+.pw.loaded .needle {
+  animation: none;
+  transform: translateX(36px);
+}
+.pw .incass {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.pw.loaded .incass {
+  opacity: 1;
+}
+.pw.loaded .spin2 {
+  animation: spin 1.3s linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.pw.fixed .spin2 {
+  animation: none;
+}
+
+/* the hand with the cassette */
+#handG {
+  transform: translate(380px, 240px) rotate(-12deg);
+  transform-box: view-box;
+  transform-origin: 300px 190px;
+  transition: transform 0.9s cubic-bezier(0.3, 0.8, 0.2, 1);
+}
+.pw.handin #handG,
+.pw.handout #handG {
+  transform: none;
+}
+#handOnly {
+  transition: transform 0.8s cubic-bezier(0.5, 0, 0.3, 1);
+}
+.pw.handout #handOnly {
+  transform: translate(320px, 180px) rotate(-8deg);
+}
+#handCass {
+  transition: opacity 0.15s;
+}
+.pw.loaded #handCass {
+  opacity: 0;
+}
+
+/* save as image, bottom right, once the letter stands alone */
+.pw .save {
+  position: fixed;
+  right: max(5vw, 16px);
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  z-index: 12;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border-radius: 50%;
+  border: 0;
+  background: var(--gt-paper);
+  color: var(--gt-ink);
+  display: grid;
+  place-items: center;
+  box-shadow: 4px 4px 0 var(--gt-red);
+  animation: pop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.pw .save[hidden] {
+  display: none;
+}
+.pw .save svg {
+  width: 22px;
+  height: 22px;
+}
+@media (max-width: 700px) {
+  .pw .letter {
+    width: 86%;
+  }
+  .pw .power {
+    width: 62px;
+    height: 62px;
+  }
+}

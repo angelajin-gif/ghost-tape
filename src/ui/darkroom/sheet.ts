@@ -6,6 +6,7 @@
 
 import { JCARD_TITLE_SCALE, SHEET_CELL_ASPECT, SHEET_CELL_MIN_PX } from '../tokens';
 import { jcardCols, jcardLayout, type JCardLayout } from '../jcard/jcardLayout';
+import type { Cell } from './glyphCanvas';
 import type { LayoutHint } from './layoutHint';
 import type { Paper } from './state';
 
@@ -28,7 +29,16 @@ export interface JCardSheet extends JCardLayout {
   readonly layout: 'jcard';
 }
 
-export type Sheet = GridSheet | JCardSheet;
+/** A sheet whose cells were placed by a layout of its own (the redesign's ruled letter). */
+export interface LetterSheet {
+  readonly layout: 'letter';
+  readonly cellList: readonly Cell[];
+  readonly widthPx: number;
+  readonly heightPx: number;
+  readonly cellWidthPx: number;
+  readonly cellHeightPx: number;
+}
+export type Sheet = GridSheet | JCardSheet | LetterSheet;
 
 const finiteWidth = (widthPx: number): number => (Number.isFinite(widthPx) ? Math.max(0, widthPx) : 0);
 

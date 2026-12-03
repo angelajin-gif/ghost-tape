@@ -159,6 +159,7 @@ body {
   display: grid;
   place-items: center;
   padding: calc(64px + env(safe-area-inset-top, 0px)) max(5vw, 16px) calc(24px + env(safe-area-inset-bottom, 0px));
+  overflow-x: hidden;
   overflow-y: auto;
 }
 .is-home .gt-main {
