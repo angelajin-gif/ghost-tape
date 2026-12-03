@@ -15,7 +15,7 @@ const steps = stepsArg ? stepsArg.split(';;') : [];
 const chrome = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const port = Number(process.env.GT_CDP_PORT ?? 9555);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const sizes = [
+const sizes = process.env.GT_SIZES ? process.env.GT_SIZES.split(',').map((s) => [Number(s.split('x')[0]), Number(s.split('x')[1]), 1]) : [
   [1280, 800, 1],
   [390, 844, 2],
 ];
@@ -52,6 +52,7 @@ for (const [width, height, scale] of sizes) {
       writeFileSync(`${prefix}${name}-${width}.png`, Buffer.from(res.result.data, 'base64'));
     };
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 700 });
+    if (process.env.GT_REDUCED === '1') await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
     await send('Page.navigate', { url });
     await sleep(2500);
     for (const raw of steps) {
