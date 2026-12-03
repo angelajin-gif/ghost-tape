@@ -440,3 +440,24 @@ body {
     transition: none !important;
   }
 }
+
+/* /broadcast is off the menu but still works (old links): cream pill buttons on the lit wall, nothing else changes. */
+.gt-shell .gt-broadcast {
+  width: min(560px, 100%);
+  text-align: left;
+}
+.gt-shell .gt-broadcast .gt-button,
+.gt-shell .gt-broadcast .gt-broadcast-example {
+  color: var(--gt-ink);
+  background: var(--gt-paper);
+  border: 0;
+  box-shadow: 3px 3px 0 var(--gt-red);
+}
+.gt-shell .gt-broadcast .gt-button:disabled {
+  color: var(--gt-ink);
+  opacity: 0.55;
+}
+.gt-shell .gt-broadcast-field {
+  color: var(--gt-ink);
+  background: var(--gt-paper);
+}

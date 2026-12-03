@@ -153,6 +153,17 @@ describe('Upload (R12.3 to R12.10)', () => {
     expect(final()).toContain(copy.radio.signature(copy.demoTape.from));
     expect(host.closest('body')!.querySelector('.glyphs')).not.toBeNull();
   });
+  it('prints an urgent message on the yellow telegram slip with the stamp', async () => {
+    const ghost: Payload = { kind: 'ghost', message: 'Shelter open at Sayles Hall.' };
+    const encoded = encodePayload(ghost, { profile: 'robust', sampleRate: RATE });
+    if (!encoded.ok) throw new Error(encoded.reason);
+    port.decoded = { samples: encoded.value.samples, sampleRate: RATE };
+    mount({ paceX: Infinity });
+    chooseFile();
+    await until(() => final().includes(ghost.message));
+    expect(host.querySelector('.lin')!.classList.contains('telegram')).toBe(true);
+    expect(host.querySelector('.print-stamp')!.textContent).toBe(copy.make.stamp);
+  });
   it('reports an unreadable file, creates no feed, and stays ready for another file', async () => {
     mount();
     chooseFile('notes.txt');

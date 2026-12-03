@@ -262,3 +262,27 @@
     opacity: 0;
   }
 }
+
+/* /play: the single play button under the finished cassette. */
+.mk .player-play {
+  width: 64px;
+  height: 64px;
+  background: var(--gt-paper);
+  color: var(--gt-ink);
+  border: 0;
+  box-shadow: 4px 4px 0 var(--gt-red);
+}
+.mk .player-play svg {
+  width: 26px;
+  height: 26px;
+}
+.mk .player-play:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.mk .gt-player-message {
+  margin: 0;
+  text-align: center;
+  color: var(--gt-paper);
+  font: 600 20px var(--font-label);
+}
