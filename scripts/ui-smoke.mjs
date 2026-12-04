@@ -189,14 +189,23 @@ async function scenarioReceive() {
   await open('/receive', fakeMic);
   check('receive: one power button and an icon-only file opener', await evaluate(`(() => { const b = [...document.querySelectorAll('.gt-receive button')].filter((x) => !x.hidden); return b.length === 2 && b.every((x) => x.textContent === ''); })()`));
   await noSideways('receive');
+  check('receive: the power button breathes and a ring spreads out until it is pressed', await evaluate(`(() => { const p = document.querySelector('.power'); return getComputedStyle(p).animationName === 'power-breathe' && getComputedStyle(p, '::after').animationName === 'power-ring'; })()`));
   await evaluate(`document.querySelector('.power').click()`);
+  check('receive: pressed, the power button is green and still', await waitFor(`(() => { const p = document.querySelector('.power'); return document.querySelector('.pw').classList.contains('on') && getComputedStyle(p).animationName === 'none' && getComputedStyle(p, '::after').animationName === 'none'; })()`, 5000));
   check('receive: power turns green (listening)', await waitFor(`document.querySelector('.pw').classList.contains('on')`, 5000));
   check('receive: signal-detected pulses the speakers', await waitFor(`document.querySelector('.pw').classList.contains('signal')`, 15000));
   check('receive: the hand loads the cassette at the header', await waitFor(`document.querySelector('.pw').classList.contains('loaded')`, 15000));
   check('receive: the paper prints and pushes the radio down', await waitFor(`document.querySelector('.pw').classList.contains('printing') && document.querySelector('.letter').getBoundingClientRect().height > 0`, 15000));
-  check('receive: not yet developed is shown while it prints', await evaluate(`document.body.textContent.includes(window.__copy.darkroom.notYetDeveloped) || document.querySelector('.pw').classList.contains('fixed')`));
+  check('receive: only "Developing" is shown while it prints, never "not developed"', await evaluate(`(() => { const t = document.querySelector('.pw .status').textContent; return t === window.__copy.darkroom.developing && !/not\\s+(yet\\s+)?developed/i.test(document.body.textContent); })()`));
   check('receive: the letter fixes, warm light, text verified', await waitFor(`document.querySelector('.pw').classList.contains('fixed') && document.querySelector('.final').textContent.includes(window.__copy.demoTape.letter)`, 40000, 'complete'));
   check('receive: the radio slides out and save appears', await waitFor(`document.querySelector('.pw').classList.contains('gone') && document.querySelector('.radio').hidden && !document.querySelector('.save').hidden`, 10000));
+  // The letter and its save button move to the middle of the screen (0.9 s), the button fades in after (1.2 s + 0.5 s).
+  await waitFor(`getComputedStyle(document.querySelector('.save')).opacity === '1'`, 6000, 'save fade-in');
+  const where = await evaluate(`(() => { const l = document.querySelector('.letter').getBoundingClientRect(), s = document.querySelector('.save').getBoundingClientRect(); return { cy: (l.top + s.bottom) / 2, cx: (l.left + l.right) / 2, sx: (s.left + s.right) / 2, h: innerHeight, w: innerWidth, top: l.top, bottom: s.bottom, scale: getComputedStyle(document.querySelector('.pw')).transform }; })()`);
+  const centred = Math.abs(where.cy - where.h / 2) <= 8 && Math.abs(where.cx - where.w / 2) <= 4;
+  const tall = where.bottom - where.top > where.h - 2 * 80;
+  check('receive: the finished letter and its button are centred in the viewport (or top-aligned when taller than the screen)', centred || tall, JSON.stringify(where));
+  check('receive: the save button is centred directly under the letter', Math.abs(where.sx - where.cx) <= 1, `${where.sx} vs ${where.cx}`);
   await noSideways('receive developed');
   noConsoleErrors('receive');
 }

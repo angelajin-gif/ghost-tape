@@ -169,6 +169,20 @@ describe('Upload (R12.3 to R12.10)', () => {
     ]);
     expect(host.querySelector('.final .sg')).toBeNull();
   });
+  it('shows only "Developing" while the paper prints, also when the pass ends incomplete, never "not developed"', async () => {
+    // About 60 percent of one pass: the header and some progress arrive, but never complete.
+    port.decoded = { samples: singlePass.subarray(0, Math.floor(singlePass.length * 0.6)), sampleRate: RATE };
+    mount({ paceX: Infinity });
+    chooseFile();
+    await until(() => pw().classList.contains('printing'));
+    await until(() => port.flushes >= 1);
+    const status = (): string => host.querySelector('.status')!.textContent ?? '';
+    expect(status()).toBe(copy.darkroom.developing);
+    expect(pw().classList.contains('fixed')).toBe(false);
+    expect(final()).toBe('');
+    expect(host.textContent).not.toMatch(/not\s+(yet\s+)?developed/i);
+    for (const value of Object.values(copy.darkroom)) if (typeof value === 'string') expect(value).not.toMatch(/not\s+(yet\s+)?developed/i);
+  });
   it('prints an urgent message on the yellow telegram slip with the stamp', async () => {
     const ghost: Payload = { kind: 'ghost', message: 'Shelter open at Sayles Hall.' };
     const encoded = encodePayload(ghost, { profile: 'robust', sampleRate: RATE });

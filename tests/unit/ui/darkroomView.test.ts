@@ -168,7 +168,7 @@ describe('a tape feed', () => {
     // Before complete: R11.4, R11.5, R11.1
     expect(text()).not.toContain(copy.demoTape.letter);
     expect(text()).not.toContain(copy.demoTape.title);
-    expect(host.querySelector('.gt-dr-status')!.textContent).toBe(copy.darkroom.notYetDeveloped);
+    expect(host.querySelector('.gt-dr-status')!.textContent).toBe(copy.darkroom.developing);
     expect(button(copy.actions.saveAsImage)!.disabled).toBe(true);
     expect(button(copy.actions.replyWithTape)!.disabled).toBe(true);
     expect(visible(button(copy.actions.startOver))).toBe(false);
@@ -271,7 +271,7 @@ describe('feeds that do not complete never develop (R11.7, R11.8)', () => {
     time.advance(2000);
     expect(text()).not.toContain(copy.demoTape.letter);
     expect(text()).not.toContain(copy.demoTape.title);
-    expect(host.querySelector('.gt-dr-status')!.textContent).toBe(copy.darkroom.notYetDeveloped);
+    expect(host.querySelector('.gt-dr-status')!.textContent).toBe(copy.darkroom.developing);
     expect(button(copy.actions.saveAsImage)!.disabled).toBe(true);
     expect(button(copy.actions.replyWithTape)!.disabled).toBe(true);
     expect(stops).toBe(0);

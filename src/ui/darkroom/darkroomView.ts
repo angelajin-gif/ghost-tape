@@ -248,7 +248,7 @@ export function createDarkroomView(options: DarkroomViewOptions): DarkroomView {
       }
 
       // Status line (R4.1, R11.4, R11.6)
-      setText('status', status, dev.label === 'not-yet' ? copy.darkroom.notYetDeveloped : dev.revealed ? copy.darkroom.developed : copy.darkroom.developing);
+      setText('status', status, dev.revealed ? copy.darkroom.developed : copy.darkroom.developing);
 
       // Notice (R9)
       const noticeText = state.notice === undefined ? '' : copy.notices[NOTICE_COPY_KEY[state.notice]];

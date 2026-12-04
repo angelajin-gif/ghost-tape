@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { EMPTY_DRAFT, type Draft } from '../../../src/ui/composer/draft';
 import { labelName, letterOnly, MIN_RULES, mountMake, RULE_PX, rulesFor, todayIso, type MakeHandle, type Side } from '../../../src/ui/composer/makeView';
 import * as copy from '../../../src/ui/copy';
+import { LOOP_GAP_SECONDS } from '../../../src/modem/modulate';
 import { sideFromSearch } from '../../../src/ui/pages/compose';
 import { FakeAudioPort } from '../../support/fakeAudioPort';
 
@@ -205,6 +206,9 @@ describe('side B', () => {
     type('.msg', 'Shelter open at Sayles Hall.');
     complete();
     await settle();
+    // The first playback has ended, so the loop starts at once.
+    port.playCalls[0]!.ended.resolve();
+    await settle();
     const onAir = host.querySelector<HTMLButtonElement>('.onair')!;
     onAir.click();
     await settle();
@@ -214,6 +218,7 @@ describe('side B', () => {
     onAir.click();
     expect(mk().classList.contains('airing')).toBe(false);
     expect(onAir.getAttribute('aria-pressed')).toBe('false');
+    expect(port.scheduleCalls.every((c) => c.cancelled)).toBe(true);
   });
   it('switching tabs drops the cassette and returns to the sheet', async () => {
     open('B');
@@ -223,5 +228,114 @@ describe('side B', () => {
     host.querySelector<HTMLButtonElement>('.tabs button')!.click();
     expect(mk().classList.contains('done')).toBe(false);
     expect(handle!.getSide()).toBe('A');
+  });
+});
+
+/** The sound the port was asked to make, as [start, end) stretches of the audio clock: plays and scheduled passes. */
+function spans(): { start: number; end: number }[] {
+  const plays = port.playCalls.map((c) => ({ start: c.startedAtSec, end: c.startedAtSec + c.samples.length / c.sampleRate }));
+  const passes = port.scheduleCalls.map((c) => ({ start: c.atSec, end: c.atSec + c.samples.length / c.sampleRate }));
+  return [...plays, ...passes].sort((a, b) => a.start - b.start);
+}
+async function completeSideB(): Promise<HTMLButtonElement> {
+  open('B');
+  type('.msg', 'Shelter open at Sayles Hall.');
+  complete();
+  await settle();
+  expect(port.playCalls).toHaveLength(1); // the first playback is running (the fake never ends it by itself)
+  return host.querySelector<HTMLButtonElement>('.onair')!;
+}
+describe('ON AIR and the first playback (side B): one sound at a time', () => {
+  it('pressed mid-playback it shows ON AIR at once, starts nothing, and begins one gap after the first playback ends', async () => {
+    const onAir = await completeSideB();
+    port.advance(0.3);
+    onAir.click();
+    await settle();
+    expect(mk().classList.contains('airing')).toBe(true);
+    expect(onAir.getAttribute('aria-pressed')).toBe('true');
+    expect(port.playCalls).toHaveLength(1);
+    expect(port.scheduleCalls).toHaveLength(0); // nothing second while the first is sounding
+    port.advance(0.7);
+    port.playCalls[0]!.ended.resolve();
+    await settle();
+    expect(port.scheduleCalls.length).toBeGreaterThanOrEqual(2);
+    const first = port.playCalls[0]!;
+    const firstEnd = first.startedAtSec + first.samples.length / first.sampleRate;
+    expect(port.scheduleCalls[0]!.atSec).toBeGreaterThanOrEqual(firstEnd + LOOP_GAP_SECONDS);
+    expect(port.playCalls).toHaveLength(1); // the loop uses the pass scheduler, not a second play
+    expect(mk().classList.contains('airing')).toBe(true);
+    // At no time are two stretches of sound on the clock together.
+    const all = spans();
+    for (let i = 1; i < all.length; i++) expect(all[i]!.start).toBeGreaterThanOrEqual(all[i - 1]!.end);
+  });
+  it('pressing ON AIR again during the wait cancels the pending broadcast', async () => {
+    const onAir = await completeSideB();
+    onAir.click();
+    await settle();
+    onAir.click();
+    expect(mk().classList.contains('airing')).toBe(false);
+    expect(onAir.getAttribute('aria-pressed')).toBe('false');
+    port.advance(1);
+    port.playCalls[0]!.ended.resolve();
+    await settle();
+    expect(port.scheduleCalls).toHaveLength(0);
+    expect(port.playCalls[0]!.stopCalls).toBe(0); // the first playback was left to finish
+  });
+  it('switching to side A during the wait stops the playback and the pending broadcast', async () => {
+    const onAir = await completeSideB();
+    onAir.click();
+    await settle();
+    host.querySelector<HTMLButtonElement>('.tabs button')!.click();
+    expect(port.playCalls[0]!.stopCalls).toBe(1);
+    expect(mk().classList.contains('airing')).toBe(false);
+    await settle();
+    expect(port.scheduleCalls).toHaveLength(0);
+  });
+  it('leaving the page stops the playback and the pending broadcast', async () => {
+    const onAir = await completeSideB();
+    onAir.click();
+    await settle();
+    handle!.dispose();
+    expect(port.playCalls[0]!.stopCalls).toBe(1);
+    await settle();
+    expect(port.scheduleCalls).toHaveLength(0);
+  });
+  it('leaving the page stops a loop that is already on air', async () => {
+    const onAir = await completeSideB();
+    port.playCalls[0]!.ended.resolve();
+    await settle();
+    onAir.click();
+    await settle();
+    expect(port.scheduleCalls.length).toBeGreaterThanOrEqual(2);
+    handle!.dispose();
+    expect(port.scheduleCalls.every((c) => c.cancelled)).toBe(true);
+  });
+  it('pressing ON AIR and then OFF before the audio context is ready starts nothing', async () => {
+    const onAir = await completeSideB();
+    port.playCalls[0]!.ended.resolve();
+    await settle();
+    onAir.click();
+    onAir.click(); // the context is still starting
+    await settle();
+    expect(port.scheduleCalls).toHaveLength(0);
+    expect(mk().classList.contains('airing')).toBe(false);
+  });
+  it('pressing Complete again while audio plays stops the old audio before the new tape plays', async () => {
+    const onAir = await completeSideB();
+    const activeAtPlayStart: number[] = [];
+    const play = port.play.bind(port);
+    port.play = (samples, rate) => {
+      activeAtPlayStart.push(port.playCalls.filter((c) => !c.ended.settled).length);
+      return play(samples, rate);
+    };
+    onAir.click();
+    await settle();
+    complete(); // the button is hidden but a script, or a double tap during the fold, can still press it
+    await settle();
+    expect(port.playCalls).toHaveLength(2);
+    expect(port.playCalls[0]!.stopCalls).toBe(1);
+    expect(activeAtPlayStart).toEqual([0]); // nothing was still sounding when the new tape started
+    expect(mk().classList.contains('airing')).toBe(false); // the pending broadcast belonged to the old tape
+    expect(port.scheduleCalls).toHaveLength(0);
   });
 });

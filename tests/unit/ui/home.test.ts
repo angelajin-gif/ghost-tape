@@ -262,7 +262,7 @@ describe('same-device demo (R1.2 to R1.6, R1.10, R1.11, R3.9)', () => {
     port.playCalls[0]!.ended.resolve();
     await until(() => shown(copy.actions.playAgain));
     expect(shown(copy.actions.decodeDemoFile)).toBe(true);
-    expect(text()).toContain(copy.darkroom.notYetDeveloped);
+    expect(text()).toContain(copy.darkroom.developing);
     expect(host.querySelector<HTMLElement>('.gt-home-hint')?.hidden).toBe(true); // a signal was heard
     click(copy.actions.playAgain);
     expect(buttonByLabel(copy.actions.playAgain)?.disabled).toBe(true);

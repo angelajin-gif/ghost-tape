@@ -19,8 +19,12 @@ export interface AirLoopOptions {
 
 export interface AirLoop {
   readonly on: boolean;
-  /** Start looping `samples`. Call it inside the tap: the audio context is resumed before any await. */
-  start(samples: Float32Array, sampleRate: number): Promise<void>;
+  /**
+   * Start looping `samples`. Call it inside the tap: the audio context is resumed before any await.
+   * `startAtSec` (audio clock) is the earliest time the first pass may begin, so a loop can wait for a
+   * sound that is still playing and keep the normal gap after it.
+   */
+  start(samples: Float32Array, sampleRate: number, startAtSec?: number): Promise<void>;
   stop(): void;
   dispose(): void;
 }
@@ -29,6 +33,8 @@ export function createAirLoop(options: AirLoopOptions): AirLoop {
   const { port } = options;
   let on = false;
   let starting = false;
+  /** Bumped by every stop, so a start that is still waiting for the audio context gives up. */
+  let epoch = 0;
   let disposed = false;
   let t0Sec = 0;
   let periodSec = 0;
@@ -87,14 +93,15 @@ export function createAirLoop(options: AirLoopOptions): AirLoop {
     get on() {
       return on;
     },
-    async start(track, sampleRate) {
+    async start(track, sampleRate, startAtSec) {
       if (on || starting || disposed) return;
       starting = true;
+      const mine = epoch;
       // Inside the tap, before any await: iOS needs the gesture to start the audio context.
       const contextPending = port.ensureContext();
       try {
         const context = await contextPending;
-        if (disposed) return;
+        if (disposed || mine !== epoch) return; // stopped while the context was starting
         if (!context.ok) {
           options.onFail();
           return;
@@ -102,7 +109,7 @@ export function createAirLoop(options: AirLoopOptions): AirLoop {
         samples = track;
         rate = sampleRate;
         periodSec = passPeriodSec(track.length, sampleRate, LOOP_GAP_SECONDS);
-        t0Sec = port.nowSec + BROADCAST_LEAD_SEC;
+        t0Sec = Math.max(port.nowSec + BROADCAST_LEAD_SEC, startAtSec ?? 0);
         queued = [];
         lastK = -1;
         queuePass(0);
@@ -126,11 +133,13 @@ export function createAirLoop(options: AirLoopOptions): AirLoop {
       }
     },
     stop() {
+      epoch += 1;
       if (!on) return;
       release();
     },
     dispose() {
       disposed = true;
+      epoch += 1;
       release();
     },
   };

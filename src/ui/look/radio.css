@@ -294,7 +294,36 @@
   opacity: 0;
 }
 
-/* save as image: centred directly under the letter once it stands alone (as in the prototype) */
+/* The letter and its save button move to the centre of the screen when the radio has gone: a translateY
+   (the --lift measured in radioView.ts), a slight scale-up and a soft lift of the shadow as it settles.
+   Under reduced motion the animations are off and the final transform is simply applied. A letter
+   that is taller than the screen gets --lift 0: it stays at the top and the page scrolls. */
+.pw.settled {
+  transform: translateY(var(--lift, 0px));
+  transform-origin: 50% 0;
+  animation: settle 0.9s cubic-bezier(0.22, 0.7, 0.2, 1) both;
+}
+@keyframes settle {
+  from {
+    transform: translateY(0) scale(0.96);
+  }
+  to {
+    transform: translateY(var(--lift, 0px)) scale(1);
+  }
+}
+.pw.settled .lin {
+  animation: lift 0.9s ease-out both;
+}
+@keyframes lift {
+  from {
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+  }
+  to {
+    box-shadow: 0 26px 60px rgba(0, 0, 0, 0.55);
+  }
+}
+/* save as image: centred directly under the letter once it stands alone (as in the prototype); it
+   fades in 0.3 s after the letter has landed (0.9 s move + 0.3 s) */
 .pw .save {
   flex: none;
   margin: 22px auto 0;
@@ -308,7 +337,19 @@
   display: grid;
   place-items: center;
   box-shadow: 4px 4px 0 var(--gt-red);
-  animation: pop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1);
+  animation: save-in 0.5s ease-out 1.2s both;
+}
+@keyframes save-in {
+  from {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
 }
 .pw .save[hidden] {
   display: none;
@@ -324,5 +365,54 @@
   .pw .power {
     width: 62px;
     height: 62px;
+  }
+}
+
+/* The power button invites a press until it is pressed: it breathes (1 to 1.08 to 1, 1.6 s) and a soft
+   red ring spreads out from it. Pressed (.pw.on) it turns green and stays still. The ring is a
+   pseudo-element; under reduced motion it stays as a static ring and nothing moves. */
+.pw .power::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border: 3px solid var(--gt-red);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+.pw:not(.on):not(.fixed):not(.gone) .power {
+  animation: power-breathe 1.6s ease-in-out infinite;
+}
+.pw:not(.on):not(.fixed):not(.gone) .power::after {
+  animation: power-ring 1.6s ease-out infinite;
+}
+.pw .power:active {
+  animation: none;
+}
+@keyframes power-breathe {
+  0%,
+  100% {
+    transform: translateX(-50%) scale(1);
+    box-shadow: 0 6px 0 var(--gt-ink), 0 0 0 rgba(255, 74, 46, 0);
+  }
+  50% {
+    transform: translateX(-50%) scale(1.08);
+    box-shadow: 0 6px 0 var(--gt-ink), 0 0 28px rgba(255, 74, 46, 0.6);
+  }
+}
+@keyframes power-ring {
+  from {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pw:not(.on):not(.fixed):not(.gone) .power::after {
+    opacity: 0.6;
+    transform: scale(1.35);
   }
 }

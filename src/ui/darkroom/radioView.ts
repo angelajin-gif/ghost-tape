@@ -64,6 +64,22 @@ export interface RadioView {
   dispose(): void;
 }
 
+/** Room kept clear above the letter for the logo, and below it, when it is moved to the centre of the screen. */
+export const CENTRE_CLEAR_TOP_PX = 80;
+export const CENTRE_CLEAR_BOTTOM_PX = 24;
+
+/**
+ * How far to move the letter (and the save button under it) down so that the group is centred in the
+ * viewport. 0 when the group does not fit between the header and the bottom edge: a tall letter stays
+ * at the top and the page scrolls. Pure.
+ */
+export function centreShiftPx(viewportHeightPx: number, groupTopPx: number, groupHeightPx: number): number {
+  if (!(viewportHeightPx > 0) || !(groupHeightPx > 0) || !Number.isFinite(groupTopPx)) return 0;
+  const target = (viewportHeightPx - groupHeightPx) / 2;
+  if (target < CENTRE_CLEAR_TOP_PX || target + groupHeightPx > viewportHeightPx - CENTRE_CLEAR_BOTTOM_PX) return 0;
+  return Math.round(target - groupTopPx);
+}
+
 /** How far the paper has printed: the largest `fractionReceived` seen for this tape, kept across passes. */
 export interface PrintProgress {
   tapeId: number | undefined;
@@ -252,14 +268,36 @@ export function createRadioView(options: RadioViewOptions): RadioView {
     }
   };
 
+  /** Shift now applied to the letter group, in px; the layout position is the measured one minus this. */
+  let lift = 0;
+  const centreLetter = (): void => {
+    const win = doc.defaultView;
+    if (win === null) return;
+    const letterRect = letter.getBoundingClientRect();
+    const saveRect = save.getBoundingClientRect();
+    if (letterRect.height <= 0) return; // not laid out (a test without layout)
+    const top = letterRect.top - lift;
+    // The radio sits between the letter and the save button until it has left; the final group has no radio.
+    const radioH = radioBox.hidden ? 0 : radioBox.getBoundingClientRect().height;
+    const height = saveRect.bottom - lift - top - radioH;
+    lift = centreShiftPx(win.innerHeight, top, height);
+    pw.style.setProperty('--lift', `${lift}px`);
+  };
+  const onResize = (): void => {
+    if (slidOut && !disposed) centreLetter();
+  };
+  doc.defaultView?.addEventListener('resize', onResize);
   const slideOut = (): void => {
     if (slidOut) return;
     slidOut = true;
     pw.classList.add('gone');
+    // The save button joins the group now (it fades in after the letter lands), so the group is measured whole.
+    save.hidden = false;
+    centreLetter();
+    pw.classList.add('settled');
     // The radio is taken out of the layout once it has left the screen, so the letter owns the room.
     const finish = (): void => {
       radioBox.hidden = true;
-      save.hidden = false;
     };
     if (reducedNow()) finish();
     else slideTimer = setTimeout(finish, RADIO_OUT_MS);
@@ -284,7 +322,9 @@ export function createRadioView(options: RadioViewOptions): RadioView {
       progress = { tapeId: undefined, fraction: 0 };
       handStarted = false;
       slidOut = false;
-      pw.classList.remove('signal', 'handin', 'handout', 'loaded', 'printing', 'fixed', 'gone', 'on');
+      lift = 0;
+      pw.style.removeProperty('--lift');
+      pw.classList.remove('signal', 'handin', 'handout', 'loaded', 'printing', 'fixed', 'gone', 'settled', 'on');
       shell()?.classList.remove('fixed');
       radioBox.hidden = false;
       save.hidden = true;
@@ -335,7 +375,8 @@ export function createRadioView(options: RadioViewOptions): RadioView {
         finalText.hidden = !dev.revealed;
         lin.classList.toggle('is-fixed', fixed);
         status.hidden = false;
-        setText('status', status, dev.label === 'not-yet' ? copy.darkroom.notYetDeveloped : dev.revealed ? copy.darkroom.developed : copy.darkroom.developing);
+        // Only "Developing" until the letter is fixed, also when a pass ended and the tape is still incomplete.
+        setText('status', status, dev.revealed ? copy.darkroom.developed : copy.darkroom.developing);
         status.classList.toggle('done', dev.revealed);
       }
       pw.classList.toggle('fixed', fixed);
@@ -357,6 +398,7 @@ export function createRadioView(options: RadioViewOptions): RadioView {
       disposed = true;
       for (const t of timers.splice(0)) clearTimeout(t);
       if (slideTimer !== undefined) clearTimeout(slideTimer);
+      doc.defaultView?.removeEventListener('resize', onResize);
       stopFontWatch();
       glyphs.dispose();
       shell()?.classList.remove('fixed');

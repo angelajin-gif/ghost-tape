@@ -115,7 +115,6 @@ export const micErrors = {
 export const darkroom = {
   heading: 'Darkroom',
   safelight: 'Safelight',
-  notYetDeveloped: 'Not yet developed',
   waiting: 'Waiting for a ghost track',
   listening: 'Listening',
   passLabel: (n: number): string => `Pass ${n}`,

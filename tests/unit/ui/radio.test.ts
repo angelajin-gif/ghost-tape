@@ -2,7 +2,7 @@
 // layout of the saved image.
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { foldPrintProgress, type PrintProgress } from '../../../src/ui/darkroom/radioView';
+import { CENTRE_CLEAR_BOTTOM_PX, CENTRE_CLEAR_TOP_PX, centreShiftPx, foldPrintProgress, type PrintProgress } from '../../../src/ui/darkroom/radioView';
 import { LETTER_RULE_PX, letterSheetFor } from '../../../src/ui/darkroom/letterSheet';
 import { layoutFromPayload } from '../../../src/ui/darkroom/layoutHint';
 import { serializePayload } from '../../../src/modem/tape';
@@ -38,6 +38,39 @@ describe('print progress', () => {
         expect(p.fraction).toBeLessThanOrEqual(1);
       }),
     );
+  });
+});
+
+describe('moving the letter to the centre', () => {
+  it('shifts a short letter so that the group is centred in the viewport', () => {
+    // Viewport 800 high, group 400 high at the top (82 px): its top must end at 200.
+    expect(centreShiftPx(800, 82, 400)).toBe(200 - 82);
+    // Already there: no shift.
+    expect(centreShiftPx(800, 200, 400)).toBe(0);
+    // On a phone: 844 high, group 380 high.
+    expect(centreShiftPx(844, 80, 380)).toBe(232 - 80);
+  });
+  it('leaves a letter that is too tall at the top, to scroll', () => {
+    expect(centreShiftPx(800, 82, 700)).toBe(0); // would leave less than the header room above it
+    expect(centreShiftPx(800, 82, 1500)).toBe(0); // taller than the screen
+  });
+  it('keeps the group between the header room and the bottom margin, for any size', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 200, max: 2000 }), fc.integer({ min: 0, max: 300 }), fc.integer({ min: 1, max: 2500 }), (viewport, top, height) => {
+        const shift = centreShiftPx(viewport, top, height);
+        if (shift === 0) return;
+        expect(top + shift).toBeGreaterThanOrEqual(CENTRE_CLEAR_TOP_PX - 1);
+        expect(top + shift + height).toBeLessThanOrEqual(viewport - CENTRE_CLEAR_BOTTOM_PX + 1);
+        // Centred: the room above and below is equal, within rounding.
+        expect(Math.abs(top + shift - (viewport - (top + shift + height)))).toBeLessThanOrEqual(1);
+      }),
+    );
+  });
+  it('does nothing without a layout, and never throws on odd numbers', () => {
+    expect(centreShiftPx(0, 0, 0)).toBe(0);
+    expect(centreShiftPx(Number.NaN, 0, 100)).toBe(0);
+    expect(centreShiftPx(800, Number.NaN, 100)).toBe(0);
+    expect(centreShiftPx(800, 0, Number.POSITIVE_INFINITY)).toBe(0);
   });
 });
 

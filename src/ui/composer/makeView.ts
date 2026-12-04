@@ -5,8 +5,9 @@
 // downloader and `buildTapeLink` save and send, and `createAirLoop` loops side B on the audio clock.
 // Prototype: docs/design/prototype.html.
 import { encodeWav } from '../../audio/wav';
+import { LOOP_GAP_SECONDS } from '../../modem/modulate';
 import { LIMITS } from '../../modem/tape';
-import type { AudioPort } from '../audioPort';
+import type { AudioPort, PlayHandle } from '../audioPort';
 import { carrierProfile } from '../carriers';
 import * as copy from '../copy';
 import { buildTapeLink } from '../fragment';
@@ -113,6 +114,10 @@ export function mountMake(o: MakeOptions): MakeHandle {
   let okTimer: ReturnType<typeof setTimeout> | undefined;
   let aTrack: RecordedTrack | undefined;
   let bTrack: GhostTrack | undefined;
+  /** The first playback of the ghost track, while it runs. Only this or the loop may sound, never both. */
+  let firstPlay: { readonly handle: PlayHandle; readonly endsAtSec: number } | undefined;
+  /** ON AIR is on, or waiting for the first playback to end. */
+  let airWanted = false;
   /** Bumped by every Complete and every edit; a late result from an older run is dropped. */
   let run = 0;
 
@@ -331,10 +336,17 @@ export function mountMake(o: MakeOptions): MakeHandle {
     sendBtn.disabled = saveBtn.disabled = false;
     try {
       const handle = port.play(bTrack.samples, rate);
-      const stop = (): void => {
-        if (mine === run) mk.classList.remove('spinning');
+      const endsAtSec = handle.startedAtSec + bTrack.samples.length / rate;
+      firstPlay = { handle, endsAtSec };
+      const finish = (): void => {
+        if (firstPlay?.handle !== handle) return; // stopped on purpose: nothing follows
+        firstPlay = undefined;
+        if (mine !== run || disposed) return;
+        mk.classList.remove('spinning');
+        // ON AIR was pressed during this playback: the loop begins now, one gap after the sound ended.
+        if (airWanted) startAir(endsAtSec + LOOP_GAP_SECONDS);
       };
-      void handle.ended.then(stop, stop);
+      void handle.ended.then(finish, finish);
     } catch {
       mk.classList.remove('spinning'); // no audio output: the tape exists, so the flow continues
     }
@@ -358,6 +370,8 @@ export function mountMake(o: MakeOptions): MakeHandle {
       return;
     }
     paintErrors();
+    // A new tape never starts on top of the old sound.
+    stopAudio();
     run += 1;
     const mine = run;
     sendBtn.disabled = saveBtn.disabled = true;
@@ -445,29 +459,55 @@ export function mountMake(o: MakeOptions): MakeHandle {
   });
 
   // ---- ON AIR (side B) ----
+  const paintAir = (): void => {
+    mk.classList.toggle('airing', airWanted);
+    onAirBtn.setAttribute('aria-pressed', String(airWanted));
+    onAirBtn.setAttribute('aria-label', airWanted ? copy.make.onAirStop : copy.make.onAir);
+  };
   const air: AirLoop = createAirLoop({
     port,
-    onChange: (on) => {
-      mk.classList.toggle('airing', on);
-      onAirBtn.setAttribute('aria-pressed', String(on));
-      onAirBtn.setAttribute('aria-label', on ? copy.make.onAirStop : copy.make.onAir);
-      say('air', on ? copy.a11y.broadcastStarted : copy.a11y.broadcastStopped);
-    },
     onFail: () => {
+      airWanted = false;
+      paintAir();
       extraError = copy.broadcast.playbackFailed;
       paintErrors();
     },
   });
+  function startAir(startAtSec?: number): void {
+    if (!airWanted || bTrack === undefined) return;
+    void air.start(bTrack.samples, bTrack.sampleRate, startAtSec);
+  }
+  /** Silence: the first playback, the loop, and a loop that is still waiting for the first playback. */
+  function stopAudio(): void {
+    const playing = firstPlay;
+    firstPlay = undefined; // before the stop, so its end starts nothing
+    playing?.handle.stop();
+    airWanted = false;
+    air.stop();
+    paintAir();
+  }
   onAirBtn.addEventListener('click', () => {
-    if (air.on) air.stop();
-    else if (bTrack) void air.start(bTrack.samples, bTrack.sampleRate);
+    if (airWanted) {
+      // Also cancels a broadcast that is waiting for the first playback to end.
+      airWanted = false;
+      air.stop();
+      paintAir();
+      say('air', copy.a11y.broadcastStopped);
+      return;
+    }
+    if (bTrack === undefined) return;
+    airWanted = true;
+    paintAir();
+    say('air', copy.a11y.broadcastStarted);
+    // The button shows ON AIR at once. Only one sound at a time: during the first playback the loop waits.
+    if (firstPlay === undefined) startAir();
   });
 
   function switchTo(next: Side): void {
     if (next === side) return;
     run += 1;
     recorder.invalidate();
-    air.stop();
+    stopAudio();
     aTrack = undefined;
     bTrack = undefined;
     unfold();
@@ -487,6 +527,7 @@ export function mountMake(o: MakeOptions): MakeHandle {
       run += 1;
       if (foldTimer !== undefined) clearTimeout(foldTimer);
       if (okTimer !== undefined) clearTimeout(okTimer);
+      stopAudio();
       air.dispose();
       recorder.dispose();
     },
