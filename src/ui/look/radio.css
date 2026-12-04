@@ -294,12 +294,10 @@
   opacity: 0;
 }
 
-/* save as image, bottom right, once the letter stands alone */
+/* save as image: centred directly under the letter once it stands alone (as in the prototype) */
 .pw .save {
-  position: fixed;
-  right: max(5vw, 16px);
-  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-  z-index: 12;
+  flex: none;
+  margin: 22px auto 0;
   width: 54px;
   height: 54px;
   padding: 0;
