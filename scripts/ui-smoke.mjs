@@ -140,7 +140,7 @@ async function scenarioCompose() {
   await open('/compose');
   // Capture the file the Save icon makes.
   await evaluate(`(() => { const make = URL.createObjectURL.bind(URL); window.__blobs = []; URL.createObjectURL = (b) => { window.__blobs.push(b); return make(b); }; HTMLAnchorElement.prototype.click = function () { window.__download = this.download; }; return true; })()`);
-  check('compose: tabs and a ruled letter, songs hidden', await evaluate(`document.querySelectorAll('.tabs button').length === 2 && !document.querySelector('.sheet').hidden && document.querySelector('.songs').hidden`));
+  check('compose: tabs and a ruled letter with exactly Dear, the letter and the signature (no songs)', await evaluate(`document.querySelectorAll('.tabs button').length === 2 && !document.querySelector('.sheet').hidden && !document.querySelector('.songs-link') && !document.querySelector('.songs') && [...document.querySelectorAll('.sheet input, .sheet textarea')].map((e) => e.className).join() === 'to,body,sign'`));
   check('compose: every line of the letter sits on a rule', await evaluate(`(() => {
     const row = parseFloat(getComputedStyle(document.querySelector('.body')).lineHeight);
     const inputs = [...document.querySelectorAll('.sheet > input, .sheet > textarea')];
@@ -209,6 +209,29 @@ async function scenarioChain() {
   await send('DOM.setFileInputFiles', { files: [savedWav], nodeId: input.result.nodeId });
   check('chain: the letter composed here develops from its own audio', await waitFor(`document.querySelector('.pw').classList.contains('fixed') && document.querySelector('.final').textContent.includes('Hello from the static')`, 60000, 'develop'));
   check('chain: the signature and name came through', await evaluate(`document.querySelector('.final').textContent.includes('Dear Sam,') && document.querySelector('.final').textContent.includes('Angela')`));
+  check('chain: the paper holds only Dear, the letter and the signature', await evaluate(`[...document.querySelectorAll('.final p')].map((p) => p.className).join() === 'to,l,fr' && !document.querySelector('.final .sg')`));
+  // The real text shows only after the fixing moment; measure then, not while the glyphs still fade out.
+  await waitFor(`!document.querySelector('.final').hidden && document.querySelector('.final').getBoundingClientRect().height > 0`, 10000, 'revealed text');
+  const gap = await evaluate(`(() => { const lin = document.querySelector('.lin').getBoundingClientRect(); const last = [...document.querySelectorAll('.final p')].at(-1).getBoundingClientRect(); return Math.round(lin.bottom - last.bottom); })()`);
+  check('chain: no blank gap under the signature on the paper', gap <= 34, `${gap}px, the paper's own padding is 34px`);
+  // Save as image: the PNG the button makes, measured in the page.
+  await evaluate(`(() => { const make = URL.createObjectURL.bind(URL); window.__png = undefined; URL.createObjectURL = (b) => { window.__png = b; return make(b); }; HTMLAnchorElement.prototype.click = function () { window.__pngName = this.download; }; return true; })()`);
+  await evaluate(`document.querySelector('.save').click()`);
+  check('chain: Save as image makes a PNG', await waitFor(`window.__png && window.__png.type === 'image/png' && /\\.png$/.test(window.__pngName ?? '')`, 10000));
+  const png = await evaluate(`(async () => {
+    const bmp = await createImageBitmap(window.__png);
+    const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+    const x = c.getContext('2d'); x.drawImage(bmp, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data;
+    let first = -1, last = -1;
+    for (let y = 0; y < c.height; y++) {
+      let dark = false;
+      for (let px = 0; px < c.width; px++) { const i = (y * c.width + px) * 4; if (d[i] + d[i + 1] + d[i + 2] < 270) { dark = true; break; } }
+      if (dark) { if (first < 0) first = y; last = y; }
+    }
+    return { w: c.width, h: c.height, top: first / 2, bottom: (c.height - 1 - last) / 2 };
+  })()`);
+  check('chain: the saved image ends on the signature, no blank gap', png.top > 0 && png.bottom < 51, `top ${png.top}px, bottom ${png.bottom}px (a blank row would add 34px), ${png.w}x${png.h}`);
   noConsoleErrors('chain');
   console.log('-- a text file is not audio');
   await open('/receive');

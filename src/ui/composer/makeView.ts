@@ -52,6 +52,8 @@ export interface MakeOptions {
   /** Replaces the browser save (tests). */
   readonly save?: (blob: Blob, fileName: string) => void;
   readonly reducedMotion?: () => boolean;
+  /** The clock for the date written on the tape (tests). */
+  readonly now?: () => Date;
   readonly onChange?: (memory: MakeMemory) => void;
 }
 
@@ -76,6 +78,19 @@ export function labelName(to: string): string {
     .slice(0, 16);
 }
 
+/** A date as YYYY-MM-DD in the visitor's own time zone (the day they would call "today"). */
+export function todayIso(now: Date): string {
+  const two = (n: number): string => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+}
+/**
+ * The tape this Composer makes: the sender writes only "to", the letter and the signature. The title
+ * is empty, there are no tracks and the date is today, whatever an older draft carried, so a saved
+ * draft can never add songs that the sheet does not show.
+ */
+export function letterOnly(draft: Draft, today: string): Draft {
+  return { ...draft, title: '', tracks: [], date: today };
+}
 interface GhostTrack {
   readonly samples: Float32Array;
   readonly sampleRate: number;
@@ -87,7 +102,8 @@ export function mountMake(o: MakeOptions): MakeHandle {
   const win = doc.defaultView as Window & typeof globalThis;
   const reduced = o.reducedMotion ?? ((): boolean => false);
   let side: Side = o.side;
-  let draft = o.initial.draft;
+  const now = o.now ?? ((): Date => new Date());
+  let draft = letterOnly(o.initial.draft, todayIso(now()));
   let message = o.initial.message;
   let converted: Record<string, number> = {};
   let touched = false;
@@ -139,21 +155,7 @@ export function mountMake(o: MakeOptions): MakeHandle {
   body.placeholder = copy.make.letterPlaceholder;
   body.value = draft.letter;
   const signInput = input('sign', copy.make.signLabel, copy.make.signPlaceholder, draft.from);
-  const songs = el('div', 'songs');
-  songs.hidden = true;
-  const titleInput = input('song-title', copy.compose.title, copy.make.titlePlaceholder, draft.title);
-  const trackRows = el('div', 'track-rows');
-  const addSong = el('button', 'add-song');
-  addSong.type = 'button';
-  addSong.textContent = copy.make.addSong;
-  addSong.setAttribute('aria-label', copy.compose.addTrack);
-  const dateInput = input('song-date', copy.compose.date, copy.make.datePlaceholder, draft.date);
-  songs.append(titleInput, trackRows, addSong, dateInput);
-  sheetA.append(toInput, body, signInput, songs);
-  const songsLink = el('button', 'songs-link');
-  songsLink.type = 'button';
-  songsLink.setAttribute('aria-expanded', 'false');
-  songsLink.textContent = copy.make.songs;
+  sheetA.append(toInput, body, signInput);
 
   // ---- Side B: the telegram slip ----
   const sheetB = el('div', 'telegram');
@@ -200,7 +202,7 @@ export function mountMake(o: MakeOptions): MakeHandle {
   result.append(cassetteHost, rings, acts, onAirBtn);
 
   const mk = el('div', 'mk');
-  mk.append(tabs, sheetA, songsLink, sheetB, errors, complete, result);
+  mk.append(tabs, sheetA, sheetB, errors, complete, result);
   o.host.replaceChildren(mk);
 
   // ---- Helpers ----
@@ -215,34 +217,6 @@ export function mountMake(o: MakeOptions): MakeHandle {
     aTrack = undefined;
     bTrack = undefined;
     o.onChange?.({ draft, message });
-  };
-  const paintTracks = (): void => {
-    trackRows.replaceChildren(
-      ...draft.tracks.map((text, i) => {
-        const row = el('div', 'track-row');
-        const field = input('song', copy.compose.track(i + 1), copy.make.songPlaceholder(i + 1), text);
-        field.addEventListener('input', () => {
-          const r = convertChars(field.value, { allowNewline: false });
-          if (r.text !== field.value) field.value = r.text;
-          converted = { ...converted, [`tracks[${i}]`]: r.converted };
-          draft = { ...draft, tracks: draft.tracks.map((t, k) => (k === i ? r.text : t)) };
-          edited();
-        });
-        const remove = el('button', 'remove-song');
-        remove.type = 'button';
-        remove.textContent = copy.make.removeSong;
-        remove.setAttribute('aria-label', copy.compose.removeTrack(i + 1));
-        remove.addEventListener('click', () => {
-          draft = { ...draft, tracks: draft.tracks.filter((_, k) => k !== i) };
-          converted = {};
-          paintTracks();
-          edited();
-        });
-        row.append(field, remove);
-        return row;
-      }),
-    );
-    addSong.disabled = draft.tracks.length >= LIMITS.trackCount;
   };
   let shownErrors = '';
   const paintErrors = (): void => {
@@ -278,7 +252,6 @@ export function mountMake(o: MakeOptions): MakeHandle {
   const showSide = (next: Side): void => {
     side = next;
     sheetA.hidden = side !== 'A';
-    songsLink.hidden = side !== 'A';
     sheetB.hidden = side !== 'B';
     tabA.setAttribute('aria-pressed', String(side === 'A'));
     tabB.setAttribute('aria-pressed', String(side === 'B'));
@@ -316,24 +289,9 @@ export function mountMake(o: MakeOptions): MakeHandle {
     grow();
   });
   bind(signInput, false, 'from', (t) => (draft = { ...draft, from: t }));
-  bind(titleInput, false, 'title', (t) => (draft = { ...draft, title: t }));
-  bind(dateInput, false, 'date', (t) => (draft = { ...draft, date: t }));
   msg.addEventListener('input', () => {
     message = msg.value;
     edited();
-  });
-  addSong.addEventListener('click', () => {
-    if (draft.tracks.length >= LIMITS.trackCount) return;
-    draft = { ...draft, tracks: [...draft.tracks, ''] };
-    paintTracks();
-    edited();
-    (trackRows.querySelector('input:last-of-type') as HTMLInputElement | null)?.focus();
-  });
-  songsLink.addEventListener('click', () => {
-    songs.hidden = !songs.hidden;
-    songsLink.textContent = songs.hidden ? copy.make.songs : copy.make.songsHide;
-    songsLink.setAttribute('aria-expanded', String(!songs.hidden));
-    if (!songs.hidden) titleInput.focus();
   });
   tabA.addEventListener('click', () => switchTo('A'));
   tabB.addEventListener('click', () => switchTo('B'));
@@ -387,6 +345,8 @@ export function mountMake(o: MakeOptions): MakeHandle {
     touched = true;
     extraError = '';
     if (side === 'A') {
+      // The date is the day the tape is made, also when the page was opened before midnight.
+      draft = letterOnly(draft, todayIso(now()));
       if (!validateDraft(draft, 'link', converted).canRecord) {
         paintErrors();
         (draft.letter === '' ? body : toInput).focus();
@@ -515,10 +475,6 @@ export function mountMake(o: MakeOptions): MakeHandle {
   }
 
   // ---- First paint ----
-  paintTracks();
-  songs.hidden = draft.title === '' && draft.date === '' && draft.tracks.length === 0;
-  songsLink.textContent = songs.hidden ? copy.make.songs : copy.make.songsHide;
-  songsLink.setAttribute('aria-expanded', String(!songs.hidden));
   sendBtn.disabled = saveBtn.disabled = true;
   showSide(side);
 

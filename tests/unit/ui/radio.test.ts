@@ -81,6 +81,35 @@ describe('ruled letter geometry', () => {
   });
 });
 
+describe('a tape with no title and no tracks (the letter-only Composer)', () => {
+  const plain: Payload = { kind: 'tape', title: '', from: '— Ann', to: 'Dear Bo,', date: '2026-12-03', tracks: [], letter: 'Hello there, this is a short letter.' };
+  const hint = layoutFromPayload(plain)!;
+  const bytes = serializePayload(plain);
+  if (!bytes.ok) throw new Error('fixture');
+  it('lays out only Dear, the letter and the signature, and ends on the signature row', () => {
+    const sheet = letterSheetFor({ sheet: 'jcard', hint, payloadLength: bytes.value.length }, 400);
+    const inRange = (c: { position: number }, start: number, length: number): boolean => c.position >= start && c.position < start + length;
+    const o = hint.offsets;
+    expect(hint.titleLen).toBe(0);
+    expect(hint.trackLens).toEqual([]);
+    // Every cell is one of the three text parts: no title, track or date byte has a cell.
+    for (const c of sheet.cellList) expect(inRange(c, o.to, hint.toLen) || inRange(c, o.letter, hint.letterLen) || inRange(c, o.from, hint.fromLen)).toBe(true);
+    // Rows: to, the letter, one blank rule, the signature. Nothing below.
+    const letterRows = Math.ceil(hint.letterLen / Math.floor(400 / 13));
+    const rows = 1 + letterRows + 1 + 1;
+    expect(sheet.heightPx).toBe(rows * LETTER_RULE_PX);
+    const lastRowY = Math.max(...sheet.cellList.map((c) => c.y));
+    expect(lastRowY).toBe((rows - 1) * LETTER_RULE_PX);
+    expect(sheet.cellList.filter((c) => c.y === lastRowY).every((c) => inRange(c, o.from, hint.fromLen))).toBe(true);
+  });
+  it('prints the same three parts in the saved image, with no trailing blank line', () => {
+    const lines = printLines(plain, (s) => s.length * 10, 300);
+    expect(lines.map((l) => l.role)).toEqual(['to', 'body', 'body', 'blank', 'from']);
+    expect(lines.some((l) => l.role === 'song')).toBe(false);
+    expect(lines.at(-1)!.role).toBe('from');
+  });
+});
+
 describe('saved image layout', () => {
   const measure = (s: string): number => s.length * 10;
   it('wraps without losing a character', () => {

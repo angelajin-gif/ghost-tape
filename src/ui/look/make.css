@@ -23,7 +23,6 @@
   color: var(--gt-ink);
 }
 .tabs button:focus-visible,
-.songs-link:focus-visible,
 .mk .onair:focus-visible {
   outline: 3px solid var(--gt-paper);
   outline-offset: 3px;
@@ -42,8 +41,7 @@
   transition: transform 0.9s cubic-bezier(0.6, 0, 0.4, 1), opacity 0.5s 0.4s;
 }
 .mk .sheet[hidden],
-.mk .telegram[hidden],
-.mk .songs-link[hidden] {
+.mk .telegram[hidden] {
   display: none;
 }
 .mk .sheet input,
@@ -72,42 +70,6 @@
 }
 .mk ::placeholder {
   color: rgba(23, 18, 31, 0.32);
-}
-.mk .songs[hidden] {
-  display: none;
-}
-.mk .track-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-}
-.mk .remove-song,
-.mk .add-song {
-  border: 0;
-  background: none;
-  color: rgba(23, 18, 31, 0.55);
-  font: 22px/34px var(--font-hand);
-  height: 34px;
-  padding: 0 8px;
-}
-.mk .remove-song:hover,
-.mk .add-song:hover {
-  color: var(--gt-red);
-}
-.mk .add-song:disabled {
-  visibility: hidden;
-}
-.mk .songs-link {
-  border: 0;
-  background: none;
-  color: var(--gt-mute);
-  font: 600 22px var(--font-label);
-  text-decoration: underline;
-  padding: 0;
-  margin-top: -6px;
-}
-.mk .songs-link:hover {
-  color: var(--gt-text);
 }
 .mk .telegram {
   width: 100%;
@@ -158,8 +120,7 @@
   transform: translateY(80px) scale(0.15) rotate(10deg);
   opacity: 0;
 }
-.mk.folded .complete,
-.mk.folded .songs-link {
+.mk.folded .complete {
   opacity: 0;
 }
 /* After Complete: only the cassette and its icons. */
@@ -176,8 +137,7 @@
 .mk.done .tabs,
 .mk.done .sheet,
 .mk.done .telegram,
-.mk.done .complete,
-.mk.done .songs-link {
+.mk.done .complete {
   display: none;
 }
 .mk .cassBig {

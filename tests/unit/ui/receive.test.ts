@@ -153,6 +153,22 @@ describe('Upload (R12.3 to R12.10)', () => {
     expect(final()).toContain(copy.radio.signature(copy.demoTape.from));
     expect(host.closest('body')!.querySelector('.glyphs')).not.toBeNull();
   });
+  it('prints a tape with no title and no tracks as Dear, the letter and the signature only', async () => {
+    const plain: Payload = { kind: 'tape', title: '', from: '— Ann', to: 'Dear Bo,', date: '2026-12-03', tracks: [], letter: 'Hello there, this is a short letter.' };
+    const encoded = encodePayload(plain, { profile: 'standard', sampleRate: RATE });
+    if (!encoded.ok) throw new Error(encoded.reason);
+    port.decoded = { samples: encoded.value.samples, sampleRate: RATE };
+    mount({ paceX: Infinity });
+    chooseFile();
+    await until(() => final().includes(plain.letter));
+    const parts = [...host.querySelectorAll('.final p')].map((p) => [p.className, p.textContent]);
+    expect(parts).toEqual([
+      ['to', 'Dear Bo,'],
+      ['l', plain.letter],
+      ['fr', '— Ann'],
+    ]);
+    expect(host.querySelector('.final .sg')).toBeNull();
+  });
   it('prints an urgent message on the yellow telegram slip with the stamp', async () => {
     const ghost: Payload = { kind: 'ghost', message: 'Shelter open at Sayles Hall.' };
     const encoded = encodePayload(ghost, { profile: 'robust', sampleRate: RATE });

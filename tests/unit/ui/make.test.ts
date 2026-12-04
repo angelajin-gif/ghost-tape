@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 // Redesign P0-3: the Composer (tabs, ruled letter, telegram, Complete, cassette, send, save, ON AIR).
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { EMPTY_DRAFT } from '../../../src/ui/composer/draft';
-import { labelName, MIN_RULES, mountMake, RULE_PX, rulesFor, type MakeHandle, type Side } from '../../../src/ui/composer/makeView';
+import { EMPTY_DRAFT, type Draft } from '../../../src/ui/composer/draft';
+import { labelName, letterOnly, MIN_RULES, mountMake, RULE_PX, rulesFor, todayIso, type MakeHandle, type Side } from '../../../src/ui/composer/makeView';
 import * as copy from '../../../src/ui/copy';
 import { sideFromSearch } from '../../../src/ui/pages/compose';
 import { FakeAudioPort } from '../../support/fakeAudioPort';
@@ -15,14 +15,17 @@ let copied: string[];
 const settle = async (): Promise<void> => {
   for (let i = 0; i < 12; i++) await Promise.resolve();
 };
-function open(side: Side = 'A', env: { share?: boolean } = {}): void {
+/** A fixed local time, so the date written on the tape can be checked. */
+const NOW = new Date(2026, 11, 3, 23, 59, 30);
+function open(side: Side = 'A', env: { share?: boolean; draft?: Draft; now?: () => Date } = {}): void {
   port = new FakeAudioPort();
   handle = mountMake({
     doc: document,
     host,
     port,
     announce: () => undefined,
-    initial: { draft: EMPTY_DRAFT, message: '' },
+    initial: { draft: env.draft ?? EMPTY_DRAFT, message: '' },
+    now: env.now ?? ((): Date => NOW),
     side,
     sendLinkEnv: {
       origin: 'https://example.org',
@@ -75,15 +78,57 @@ describe('pure helpers', () => {
   });
 });
 
+describe('the tape of a letter', () => {
+  it('formats today as YYYY-MM-DD in local time, with zero padding', () => {
+    expect(todayIso(new Date(2026, 0, 5, 3, 4))).toBe('2026-01-05');
+    expect(todayIso(new Date(2026, 11, 31, 23, 59))).toBe('2026-12-31');
+  });
+  it('keeps only to, the letter and the signature from a draft', () => {
+    const old: Draft = { title: 'T', from: 'F', to: 'To', date: '2000-01-01', tracks: ['a', 'b'], letter: 'L' };
+    expect(letterOnly(old, '2026-12-03')).toEqual({ title: '', from: 'F', to: 'To', date: '2026-12-03', tracks: [], letter: 'L' });
+  });
+});
 describe('side A', () => {
-  it('shows the letter first, with songs hidden, and every field labelled', () => {
+  it('shows the letter first, with no songs link and no song fields, and every field labelled', () => {
     open();
     expect(host.querySelector<HTMLElement>('.sheet')!.hidden).toBe(false);
     expect(host.querySelector<HTMLElement>('.telegram')!.hidden).toBe(true);
-    expect(host.querySelector<HTMLElement>('.songs')!.hidden).toBe(true);
+    expect(host.querySelector('.songs-link')).toBeNull();
+    expect(host.querySelector('.songs')).toBeNull();
+    // The sheet has exactly three fields: "Dear …", the letter and the signature.
+    expect([...host.querySelectorAll('.sheet input, .sheet textarea')].map((e) => e.className)).toEqual(['to', 'body', 'sign']);
     for (const label of [copy.make.toLabel, copy.make.letterLabel, copy.make.signLabel]) expect(host.querySelector(`[aria-label="${label}"]`)).not.toBeNull();
-    host.querySelector<HTMLButtonElement>('.songs-link')!.click();
-    expect(host.querySelector<HTMLElement>('.songs')!.hidden).toBe(false);
+  });
+  it('makes a tape with an empty title, no tracks and today\'s date', async () => {
+    open();
+    type('.to', 'Dear Sam,');
+    type('.body', 'Hello from the static.');
+    type('.sign', '— Angela');
+    complete();
+    await settle();
+    expect(port.encodeCalls).toHaveLength(1);
+    expect(port.encodeCalls[0]!.payload).toEqual({ kind: 'tape', title: '', from: '— Angela', to: 'Dear Sam,', date: '2026-12-03', tracks: [], letter: 'Hello from the static.' });
+  });
+  it('ignores a title, tracks and date left in an older draft', async () => {
+    open('A', { draft: { title: 'Old mix', from: 'Ann', to: 'Dear Bo,', date: '2001-02-03', tracks: ['Secret song', 'Another'], letter: 'Hello' } });
+    expect(handle!.getMemory().draft).toMatchObject({ title: '', tracks: [], date: '2026-12-03' });
+    complete();
+    await settle();
+    expect(port.encodeCalls[0]!.payload).toMatchObject({ title: '', tracks: [], date: '2026-12-03', from: 'Ann', to: 'Dear Bo,' });
+    // Nothing of the old songs reaches the link either.
+    iconByLabel(copy.make.send).click();
+    await settle();
+    expect(copied[0]).toMatch(/^https:\/\/example\.org\/play#/);
+  });
+  it('writes the day the tape is made, also when the page was opened the day before', async () => {
+    let clock = new Date(2026, 11, 3, 23, 59, 59);
+    open('A', { now: () => clock });
+    type('.to', 'Dear Sam,');
+    type('.body', 'Hello');
+    clock = new Date(2026, 11, 4, 0, 0, 5);
+    complete();
+    await settle();
+    expect(port.encodeCalls[0]!.payload).toMatchObject({ date: '2026-12-04' });
   });
   it('does not complete an empty letter and says why, inline', async () => {
     open();
