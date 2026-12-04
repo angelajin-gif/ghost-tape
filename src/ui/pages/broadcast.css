@@ -47,6 +47,13 @@
   align-items: center;
   gap: var(--sp-2);
 }
+.gt-broadcast-example {
+  min-block-size: var(--tap-min);
+  padding: var(--sp-1) var(--sp-4);
+  color: var(--dr-ink);
+  border: var(--hairline) solid var(--dr-mute);
+  border-radius: var(--sp-5);
+}
 .gt-broadcast .gt-button:disabled {
   color: var(--dr-mute);
   cursor: default;

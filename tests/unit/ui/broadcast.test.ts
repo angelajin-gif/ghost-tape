@@ -86,6 +86,35 @@ describe('examples (R29.1, R29.2)', () => {
     expect(port.encodeCalls).toHaveLength(0);
     expect(port.scheduleCalls).toHaveLength(0);
   });
+
+  it('replace existing text, update the counter and leave ON AIR available but not started', () => {
+    type('something typed before');
+    const e = copy.examples.publicNotice;
+    button(e.label)!.click();
+    expect(field().value).toBe(e.text);
+    expect(shown(copy.broadcast.counter([...e.text].length, 140))).toBe(true);
+    expect(button(copy.broadcast.onAir)!.disabled).toBe(false);
+    expect(light().dataset.on).toBe('false');
+  });
+
+  it('a failing example leaves the field unchanged and shows the could-not-be-loaded error', () => {
+    page.unmount();
+    page = createBroadcastPage({
+      getPort: () => port,
+      examples: [{ label: 'bad example', text: 'smile \u{1F600}' }, { label: 'too long', text: 'x'.repeat(141) }],
+    });
+    void page.mount(host, { announce: () => undefined, navigate: () => undefined });
+    type('keep me');
+    for (const label of ['bad example', 'too long']) {
+      button(label)!.click();
+      expect(field().value).toBe('keep me');
+      expect(shown(copy.broadcast.exampleLoadFailed)).toBe(true);
+    }
+    expect(port.encodeCalls).toHaveLength(0);
+    // Typing clears the stale error.
+    type('keep me!');
+    expect(shown(copy.broadcast.exampleLoadFailed)).toBe(false);
+  });
 });
 
 describe('on air (R28.3 to R28.6, R28.10, R28.13)', () => {

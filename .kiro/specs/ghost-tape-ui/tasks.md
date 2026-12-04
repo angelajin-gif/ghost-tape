@@ -231,7 +231,7 @@ The developer cut scope to fit the Dec 4, 5 pm ET deadline.
   - Ensure all tests pass, ask the user if questions arise. Confirm demo, receive, composer, REC, link, QR, player, download and Side B all pass in jsdom and replay tests; measure the `npm test` time added so far (limit 20 s); `KIRO_LOG.md` has an entry per finished task.
 
 - [ ] 8. Nov 29: PWA, bundle, offline, accessibility, first optional items
-  - [ ] 8.1 (Nov 29) Minimal deploy steps (Cloudflare Pages only)
+  - [-] 8.1 (Nov 29) Minimal deploy steps (Cloudflare Pages only)
     - `README.md`: at most 10 lines of Cloudflare Pages steps: build command, output directory `dist`, Pages project settings, and a note that HTTPS is required for microphone access.
     - Done: the README deploy section is 10 lines or fewer.
     - _Requirements: 35.8_
@@ -251,7 +251,7 @@ The developer cut scope to fit the Dec 4, 5 pm ET deadline.
     - Done: the scan and checks pass; every finding is fixed in the owning module, not suppressed.
     - _Requirements: 7.10, 21.6, 28.12, 32.1 to 32.10, 36.9_
 
-  - [ ]* 8.5 (Nov 29) Side B examples buttons (cut-list item 4, cut last)
+  - [x]* 8.5 (Nov 29) Side B examples buttons (cut-list item 4, cut last)
     - Three one-tap buttons "party secret", "exhibition label", "public notice" in `pages/broadcast.ts`: replace the whole field within 100 ms, update the counter, never start the broadcast; a failing example leaves the field unchanged and shows the "could not be loaded" error. Texts come from `copy.ts` (validity already covered by P30).
     - Done: jsdom tests for the three buttons and the failure path; copy scan clean; re-run the axe scan for the broadcast route.
     - _Requirements: 29.1, 29.2, 29.7_

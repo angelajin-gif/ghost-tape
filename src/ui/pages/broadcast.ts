@@ -19,9 +19,18 @@ import type { RouteContext, RouteModule } from '../routes';
 import { BROADCAST_LEAD_SEC, BROADCAST_STALL_TICKS, BROADCAST_TICK_MS, ENCODE_TIMEOUT_MS } from '../tokens';
 import './broadcast.css';
 
+export interface BroadcastExample {
+  readonly label: string;
+  readonly text: string;
+}
+
 export interface BroadcastDeps {
   readonly getPort: () => AudioPort;
+  /** The one-tap examples; defaults to the three from copy.ts. Tests inject a bad one. */
+  readonly examples?: readonly BroadcastExample[];
 }
+
+const DEFAULT_EXAMPLES: readonly BroadcastExample[] = [copy.examples.partySecret, copy.examples.exhibitionLabel, copy.examples.publicNotice];
 
 type Phase = 'off' | 'starting' | 'on';
 
@@ -318,6 +327,7 @@ export function createBroadcastPage(deps: BroadcastDeps): RouteModule {
       // ---- Events ----
       const onInput = (): void => {
         touched = true;
+        genericEl.hidden = true;
         render();
         onEdit();
       };
@@ -325,13 +335,14 @@ export function createBroadcastPage(deps: BroadcastDeps): RouteModule {
       onAirBtn.addEventListener('click', () => void start());
       stopBtn.addEventListener('click', stop);
 
-      for (const example of [copy.examples.partySecret, copy.examples.exhibitionLabel, copy.examples.publicNotice]) {
+      for (const example of deps.examples ?? DEFAULT_EXAMPLES) {
         const b = el('button', 'gt-button');
         b.classList.add('gt-broadcast-example');
         b.type = 'button';
         b.textContent = example.label;
         b.addEventListener('click', () => {
-          // An example that cannot be sent leaves the field alone and never starts anything (R29.7).
+          // An example that fails the modem's text rules or the broadcast profile's size cap leaves
+          // the field alone and never starts anything (R29.7). validateGhost runs both checks.
           if (!validateGhost(example.text).ok) {
             genericEl.textContent = copy.broadcast.exampleLoadFailed;
             genericEl.hidden = false;
